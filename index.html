@@ -437,7 +437,7 @@ function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='
 function spawnAhead(){
  while(spawnedTo<S.y+12&&spawnedTo<core()-1){
   const y=++spawnedTo;if(y<10)continue;
-  const dm=Math.min(2,diff());
+  const dm=S.world==='alien'?1.5:1;
   const open=[];for(let i=0;i<W;i++)if(cell(i,y)==='.'&&!enemyAt(i,y))open.push(i);
   const floor=open.filter(i=>isSolid(cell(i,y+1)));
   if(floor.length&&Math.random()<(.03+y/2000*.09)*dm*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
