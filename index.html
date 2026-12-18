@@ -37,7 +37,8 @@ button:disabled{opacity:.45;cursor:default}
 .list button b{font-weight:600}
 .panel label{display:block;margin:14px 0 6px;font-weight:600}
 .panel input{width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.panel input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.panel select{width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.panel input:focus-visible,.panel select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .row button{flex:1 1 160px}
 .note{background:#2c1f15;border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px}
@@ -105,6 +106,7 @@ button:disabled{opacity:.45;cursor:default}
     <div class="row"><button id="acctBack">Back</button></div>
   </div>
 </section>
+<section id="pUpg" class="panel" hidden><div class="in" id="upgIn"></div></section>
 <section id="pShop" class="panel" hidden><div class="in" id="shopIn"></div></section>
 <section id="pMenu" class="panel" hidden><div class="in" id="menuIn"></div></section>
 
@@ -175,13 +177,21 @@ const FIRE=[{r:0,c:0},{r:.3,c:500},{r:.55,c:2500},{r:.8,c:8000}];
 const HEALTH=[{h:100,c:0},{h:130,c:250},{h:160,c:500},{h:190,c:750},{h:220,c:1000},{h:250,c:1250}];
 const mhp=()=>(HEALTH[S.health||0]||HEALTH[0]).h;
 const WEAP={pistol:{n:['Pistol','Ion Pistol'],d:4,g:5,cd:450},shotgun:{n:['Shotgun','Scatter Blaster'],d:10,g:2,cd:900},rifle:{n:['Hunting Rifle','Rail Rifle'],d:7,g:8,cd:700},flamer:{n:['Flamethrower','Plasma Torch'],d:4,g:3,cd:220},cannon:{n:['Plasma Cannon','Void Cannon'],d:18,g:6,cd:1100}};
-/* weapon range upgrades: each level adds the same percent; fully upgraded ranges scale so the Hunting Rifle reaches 15 blocks; every level adds at least 1 block */
-const rMaxRange=id=>Math.min(20,Math.round(WEAP[id].g*15/8));
-const rMaxOf=id=>Math.min(5,rMaxRange(id)-WEAP[id].g);
-const rLvl=id=>Math.min(rMaxOf(id),(S.wr&&S.wr[id])||0);
+/* weapon upgrades: range, damage and firing rate, bought one level at a time; prices start at 1,000 and rise 50% per level */
+const UMAX=5,uCost=l=>Math.round(1000*Math.pow(1.5,l));
+const rMaxRange=id=>({pistol:9,shotgun:4,rifle:15,flamer:6,cannon:11})[id]||WEAP[id].g;
+const rMaxOf=id=>Math.min(UMAX,rMaxRange(id)-WEAP[id].g);
+const uLvl=(k,id)=>Math.min(k==='r'?rMaxOf(id):UMAX,((S.up&&S.up[k])||{})[id]||(k==='r'&&S.wr&&S.wr[id])||0);
+const uMax=(k,id)=>k==='r'?rMaxOf(id):UMAX;
 const rangeAt=(id,l)=>{const b=WEAP[id].g,n=rMaxOf(id);return l>=n?rMaxRange(id):Math.round(b*Math.pow(rMaxRange(id)/b,l/n))};
-const rangeOf=id=>rangeAt(id,rLvl(id));
-const rCost=l=>Math.round(500*Math.pow(1.3,l)/10)*10;
+const rangeOf=id=>rangeAt(id,uLvl('r',id));
+const dmgMax=id=>id==='rifle'?2:1.5;
+const dmgAt=(id,l)=>WEAP[id].d*Math.pow(dmgMax(id),l/UMAX)*(1+.2*trips());
+const dmgOf=id=>dmgAt(id,uLvl('d',id));
+const cdMin=id=>id==='rifle'?.5:id==='cannon'?.6:.7;
+const cdAt=(id,l)=>WEAP[id].cd*Math.pow(cdMin(id),l/UMAX);
+const cdOf=id=>cdAt(id,uLvl('f',id));
+const UPG=[{k:'r',n:'Range',v:(id,l)=>`${rangeAt(id,l)} blocks`},{k:'d',n:'Damage',v:(id,l)=>`${Math.round(dmgAt(id,l)*10)/10} damage`},{k:'f',n:'Firing rate booster',v:(id,l)=>`one shot every ${(cdAt(id,l)/1000).toFixed(2)} seconds`}];
 const PISTOL=100,PACK=120,MAXHP=100;
 
 let S=null,enemies=[],spawnedTo=0,dmg=new Map(),paused=true,camY=-3;
@@ -197,7 +207,7 @@ const totalWins=()=>S.wins.earth+S.wins.alien;
 const diff=()=>(S.world==='alien'?1.5:1)*(1+.35*trips());
 const lootMult=()=>(S.world==='alien'?1.5:1)*(1+.25*trips());
 const newSeed=()=>(Math.random()*2147483647)|0;
-const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],wr:{},tool:0,packs:0,wins:{earth:0,alien:0},world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
+const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],wr:{},up:{},tool:0,packs:0,wins:{earth:0,alien:0},world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
 
 /* ---------- world ---------- */
 function h(a,b,c){let n=(S.seed|0)^Math.imul(a+1000,374761393)^Math.imul(b+7,668265263)^Math.imul(c+3,1442695041);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;n=Math.imul(n,2246822519);n^=n>>>13;return (n>>>0)/4294967296}
@@ -334,7 +344,7 @@ function act(dx,dy){
   S.tool=0;sfx.tool();hud();swPre=`Switched to ${T().tools[S.pick]}. `;
   act(dx,dy);if(swPre)say('');return}
  const e=enemyAt(nx,ny);
- if(e){if(carried().length){const best=carried().reduce((a,b)=>WEAP[b].d>WEAP[a].d?b:a);S.tool=tools().indexOf(best);sfx.tool();hud();cdUntil=0;fire(best,dx,dy,`Switched to ${wName(best)}. `);return}hitEnemy(e,1+PICKS[S.pick].p*.6);return}
+ if(e){if(carried().length){const best=carried().reduce((a,b)=>dmgOf(b)>dmgOf(a)?b:a);S.tool=tools().indexOf(best);sfx.tool();hud();cdUntil=0;fire(best,dx,dy,`Switched to ${wName(best)}. `);return}hitEnemy(e,1+PICKS[S.pick].p*.6);return}
  if(nx<0||nx>=W){sfx.thunk(dx);say('Edge of the world.');return}
  if(ny<0){say('Open sky above. Swipe down to dig.');return}
  const t=cell(nx,ny);
@@ -389,9 +399,9 @@ function settle(){
 }
 function fire(id,dx,dy,pre=''){
  const w=WEAP[id],now=performance.now();if(now<cdUntil)return;
- cdUntil=now+w.cd;sfx.gun(id,dx*.6);
+ cdUntil=now+cdOf(id);sfx.gun(id,dx*.6);
  let x=S.x,y=S.y;
- for(let i=1;i<=rangeOf(id);i++){x+=dx;y+=dy;const e=enemyAt(x,y);if(e){hitEnemy(e,w.d*(1+.2*trips()),pre);return}if(x<0||x>=W||y>core())break}
+ for(let i=1;i<=rangeOf(id);i++){x+=dx;y+=dy;const e=enemyAt(x,y);if(e){hitEnemy(e,dmgOf(id),pre);return}if(x<0||x>=W||y>core())break}
  say(pre+'Missed.');
 }
 function hitEnemy(e,d,pre=''){
@@ -579,7 +589,7 @@ function drawPlayer(px,py,cs,c){
 }
 
 /* ---------- panels ---------- */
-const panels=['pStart','pShop','pMenu','pHelp','pAcct'];
+const panels=['pStart','pShop','pMenu','pHelp','pAcct','pUpg'];
 function openPanel(id){paused=true;panels.forEach(p=>$(p).hidden=p!==id);const h2=$(id).querySelector('h2');if(h2)h2.focus()}
 function closePanels(){panels.forEach(p=>$(p).hidden=true);paused=false;hud();try{$('bD').focus()}catch(e){}}
 
@@ -617,7 +627,7 @@ function renderShop(note,focusId){
  <h3>Weapons and health</h3><p>Your weapons: ${owned}. Find more in ${nameOf('X')}s underground.</p>
  ${S.weapons.length?`<p>Choose which weapons to carry. Switch tool only cycles through the ones you carry.</p><div class="list">${S.weapons.map(w=>{const c=!(S.stowed||[]).includes(w);return`<button id="b-carry-${w}"><b>${wName(w)}</b>: ${c?'carrying. Tap to leave it at the shop':'left at the shop. Tap to carry it'}.</button>`}).join('')}</div><p></p>`:''}
  <div class="list">
-  ${S.weapons.map(w=>{const l=rLvl(w),M=rMaxOf(w),mx=l>=M,c=rCost(l);return`<button id="b-range-${w}" ${!mx&&S.coins>=c?'':'disabled'}><b>${wName(w)} range</b>: ${rangeOf(w)} blocks, level ${l} of ${M}. ${mx?'Fully upgraded':`Upgrade to ${rangeAt(w,l+1)} blocks for ${c} coins`}.</button>`}).join('')}
+  ${S.weapons.map(w=>`<button id="b-upg-${w}"><b>Upgrade ${wName(w)}</b>: range level ${uLvl('r',w)}, damage level ${uLvl('d',w)}, firing rate level ${uLvl('f',w)}.</button>`).join('')}
   <button id="b-pistol" ${!S.weapons.includes('pistol')&&S.coins>=PISTOL?'':'disabled'}><b>${wName('pistol')}</b>, starter weapon. ${S.weapons.includes('pistol')?'Owned':PISTOL+' coins'}.</button>
   <button id="b-pack" ${S.packs<5&&S.coins>=PACK?'':'disabled'}><b>Health pack</b>, heals 100. You have ${S.packs} of 5. ${S.packs>=5?'Full':PACK+' coins'}.</button>
  </div>
@@ -630,8 +640,8 @@ $('shopIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
  if(id==='b-go'||id==='b-go2'){closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
  let msg='';
- if(id.startsWith('b-range-')){const w=id.slice(8),l=rLvl(w),c=rCost(l);if(l>=rMaxOf(w)||S.coins<c)return;S.coins-=c;S.wr=S.wr||{};S.wr[w]=l+1;sfx.buy();msg=`${wName(w)} range upgraded to ${rangeOf(w)} blocks.`}
- else if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
+ if(id.startsWith('b-upg-')){openUpg(id.slice(6));return}
+ if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
  else if(id==='b-sell'){const v=oreValue();S.coins+=v;S.inv={};sfx.coin(60);msg=`Sold your ore for ${v} coins.`}
  else if(id==='b-pistol'){S.coins-=PISTOL;S.weapons.unshift('pistol');S.tool=0;sfx.buy();msg=`Bought the ${wName('pistol')}. Use Switch tool to hold it.`}
  else if(id==='b-pack'){S.coins-=PACK;S.packs++;sfx.buy();msg=`Bought a health pack. You have ${S.packs}.`}
@@ -641,6 +651,31 @@ $('shopIn').addEventListener('click',e=>{
  save();renderShop(msg,id);say(msg+` ${S.coins} coins left.`);hud();
 });
 
+let upgW=null;
+function openUpg(w){upgW=w;renderUpg();openPanel('pUpg')}
+function renderUpg(focusId,note){
+ const w=upgW;
+ let h=`<h2 tabindex="-1">Upgrade ${wName(w)}</h2><p>You have <b>${S.coins} coins</b>. Pick a level and buy it. Levels must be bought in order.</p>`;
+ if(note)h+=`<p class="note" id="upgNote"></p>`;
+ for(const u of UPG){const cur=uLvl(u.k,w),M=uMax(u.k,w);
+  let opts='';for(let i=1;i<=M;i++){const st=i<=cur?'owned':i===cur+1?`${uCost(i-1)} coins`:`${uCost(i-1)} coins, buy level ${i-1} first`;opts+=`<option value="${i}" ${i===Math.min(M,cur+1)?'selected':''}>Level ${i}: ${u.v(w,i)}. ${st}.</option>`}
+  h+=`<h3>${u.n}</h3><p>Now: level ${cur} of ${M}, ${u.v(w,cur)}.${cur>=M?' Fully upgraded.':''}</p>`;
+  if(M>0)h+=`<label for="sel-${u.k}">${u.n} level</label><select id="sel-${u.k}">${opts}</select><div class="row"><button id="buy-${u.k}" ${cur>=M?'disabled':''}>Buy selected ${u.n.toLowerCase()} level</button></div>`;
+ }
+ h+=`<div class="row"><button id="upgBack" class="pri">Back to shop</button></div>`;
+ $('upgIn').innerHTML=h;if(note)$('upgNote').textContent=note;
+ const f=focusId&&$(focusId);if(f&&!f.disabled)f.focus();else $('upgIn').querySelector('h2').focus();
+}
+$('upgIn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;audio();
+ if(b.id==='upgBack'){renderShop();openPanel('pShop');return}
+ const k=b.id.slice(4),u=UPG.find(z=>z.k===k),w=upgW;if(!u)return;
+ const cur=uLvl(k,w),want=+$('sel-'+k).value,c=uCost(cur);let msg;
+ if(want<=cur)msg=`You already own ${u.n.toLowerCase()} level ${want}.`;
+ else if(want>cur+1)msg=`Buy level ${cur+1} first. It costs ${c} coins.`;
+ else if(S.coins<c)msg=`You need ${c-S.coins} more coins for ${u.n.toLowerCase()} level ${want}.`;
+ else{S.coins-=c;S.up=S.up||{};S.up[k]=S.up[k]||{};S.up[k][w]=want;sfx.buy();save();hud();msg=`${wName(w)} ${u.n.toLowerCase()} is now level ${want}: ${u.v(w,want)}. ${S.coins} coins left.`}
+ renderUpg(b.id,msg);say(msg);
+});
 function renderMenu(){
  const canTravel=S.wins.earth>=5,other=S.world==='earth'?'alien':'earth';
  $('menuIn').innerHTML=`
@@ -660,7 +695,7 @@ function renderMenu(){
 function renderWeapons(){
  const mult=1+.2*trips(),held=curTool();
  const rows=S.weapons.map(id=>{const w=WEAP[id],note={pistol:'Starter weapon from the shop.',shotgun:'Hardest close-range hit, slow to fire again.',rifle:'Longest reach.',flamer:'Fires very fast at short range.',cannon:'Huge damage, slow to fire again.'}[id];
-  return `<li><b>${wName(id)}</b>${id===held?', in your hands':(S.stowed||[]).includes(id)?', left at the shop':''}. ${Math.round(w.d*mult*10)/10} damage, reaches ${rangeOf(id)} blocks, fires every ${(w.cd/1000).toFixed(2)} seconds. ${note}</li>`}).join('');
+  return `<li><b>${wName(id)}</b>${id===held?', in your hands':(S.stowed||[]).includes(id)?', left at the shop':''}. ${Math.round(dmgOf(id)*10)/10} damage, reaches ${rangeOf(id)} blocks, fires every ${(cdOf(id)/1000).toFixed(2)} seconds. ${note}</li>`}).join('');
  $('menuIn').innerHTML=`<h2 tabindex="-1">Your weapons</h2>${S.weapons.length?`<p>You have discovered ${S.weapons.length} of ${Object.keys(WEAP).length} weapons. More appear here as you find them. When a creature is right next to you and you are holding your ${T().tool}, the game switches to your strongest one and fires.</p><ul>${rows}</ul>`:`<p>You haven't collected any weapons yet. Buy the ${wName('pistol')} at the shop, or find weapons in ${nameOf('X')}s underground.</p>`}<div class="row"><button id="m-back" class="pri">Back to menu</button></div>`;
 }
 function openMenu(){if(!S)return;resetArm=false;renderMenu();openPanel('pMenu')}
@@ -706,6 +741,7 @@ let lastKey=0;
 document.addEventListener('keydown',e=>{
  if(!S)return;
  if(e.key==='Escape'&&!$('pAcct').hidden){e.preventDefault();openPanel('pStart');return}
+ if(e.key==='Escape'&&!$('pUpg').hidden){e.preventDefault();renderShop();openPanel('pShop');return}
  if(e.key==='Escape'){e.preventDefault();if(!$('pMenu').hidden||!$('pHelp').hidden||!$('pShop').hidden){if($('pStart').hidden){closePanels();say(`Column ${S.x+1}, depth ${S.y}.`)}}else if($('pStart').hidden)openMenu();return}
  if(paused)return;
  const k=e.key.toLowerCase(),map={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]};
