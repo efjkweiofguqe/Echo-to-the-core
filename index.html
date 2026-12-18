@@ -20,7 +20,8 @@ h1{font-size:20px;margin:0;font-weight:800;color:var(--acc)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #log{font-size:14px;color:var(--dim);min-height:24px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:12px}
-.pad .wide{grid-column:1/-1;min-height:64px;font-size:19px;font-weight:800;border:2px solid var(--acc)}
+.pad .duo{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pad .wide{min-height:64px;font-size:19px;font-weight:800;border:2px solid var(--acc)}
 .pad .mv{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none;min-height:92px;font-size:19px;font-weight:800;border-width:2px}
 #bShop[hidden]+#bMenu{grid-column:span 2}
 button{font:inherit;font-weight:600;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 10px;cursor:pointer;font-size:15px}
@@ -61,14 +62,14 @@ button:disabled{opacity:.45;cursor:default}
   </div>
   <div id="log" aria-hidden="true"></div>
   <div class="pad">
-    <button id="bTool" class="wide">Switch tool</button>
+    <div class="duo"><button id="bTool" class="wide">Switch tool</button><button id="bItem" class="wide">Switch usable</button></div>
     <button id="bRadar">Radar</button>
     <button id="bU" class="mv">Dig up</button>
     <button id="bStatus">Status</button>
     <button id="bL" class="mv">Dig left</button>
     <button id="bD" class="mv">Dig down</button>
     <button id="bR" class="mv">Dig right</button>
-    <button id="bHeal">Heal</button>
+    <button id="bHeal">Use item</button>
     <button id="bShop">Shop</button>
     <button id="bMenu">Menu</button>
   </div>
@@ -193,6 +194,13 @@ const cdAt=(id,l)=>WEAP[id].cd*Math.pow(cdMin(id),l/UMAX);
 const cdOf=id=>cdAt(id,uLvl('f',id));
 const UPG=[{k:'r',n:'Range',v:(id,l)=>`${rangeAt(id,l)} blocks`},{k:'d',n:'Damage',v:(id,l)=>`${Math.round(dmgAt(id,l)*10)/10} damage`},{k:'f',n:'Firing rate booster',v:(id,l)=>`one shot every ${(cdAt(id,l)/1000).toFixed(2)} seconds`}];
 const PISTOL=100,PACK=120,MAXHP=100;
+/* usable items */
+const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
+ {k:'tnt',n:'TNT',max:25,c:1250,d:'blows up a 4 by 4 area below you, collects the ore and hurts creatures in it'},
+ {k:'abio',n:'Anti-Biomatter Blast',max:3,c:9000,trips:4,d:'instantly wipes out every creature in a 10 by 12 area around you, leaving the rock alone'},
+ {k:'amat',n:'Antimatter Blast',max:3,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
+const itemCount=k=>k==='pack'?S.packs:(S[k]||0);
+const itemName=k=>(ITEMS.find(i=>i.k===k)||ITEMS[0]).n;
 
 let S=null,enemies=[],spawnedTo=0,dmg=new Map(),paused=true,camY=-3;
 let lavaWarn='',lavaWarnT=0,lavaT=0,bubT=0,saveT=0,cdUntil=0,resetArm=false;
@@ -207,7 +215,7 @@ const totalWins=()=>S.wins.earth+S.wins.alien;
 const diff=()=>(S.world==='alien'?1.5:1)*(1+.35*trips());
 const lootMult=()=>(S.world==='alien'?1.5:1)*(1+.25*trips());
 const newSeed=()=>(Math.random()*2147483647)|0;
-const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],wr:{},up:{},tool:0,packs:0,wins:{earth:0,alien:0},world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
+const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],wr:{},up:{},tnt:0,abio:0,amat:0,usel:'pack',tool:0,packs:0,wins:{earth:0,alien:0},world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
 
 /* ---------- world ---------- */
 function h(a,b,c){let n=(S.seed|0)^Math.imul(a+1000,374761393)^Math.imul(b+7,668265263)^Math.imul(c+3,1442695041);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;n=Math.imul(n,2246822519);n^=n>>>13;return (n>>>0)/4294967296}
@@ -423,6 +431,56 @@ function switchTool(){
  if(!carried().length){say('All your weapons are left at the shop. Choose which ones to carry in the shop.');return}
  S.tool=(S.tool+1)%tools().length;sfx.tool();say(toolName(curTool())+'.');hud();
 }
+function switchUsable(){
+ if(!S||paused)return;audio();
+ const have=ITEMS.filter(i=>itemCount(i.k)>0);
+ if(!have.length){say('You have no usable items. Buy health packs, TNT and more at the shop.');return}
+ const i=have.findIndex(z=>z.k===S.usel);S.usel=have[(i+1)%have.length].k;sfx.tool();
+ say(`${itemName(S.usel)}, ${itemCount(S.usel)} left.`);
+}
+function useItem(){
+ if(!S||paused)return;audio();
+ let k=S.usel||'pack';
+ if(itemCount(k)<=0){say(ITEMS.some(i=>itemCount(i.k)>0)?`No ${itemName(k)} left. Use Switch usable to pick another item.`:'You have no usable items. Buy health packs, TNT and more at the shop.');return}
+ if(k==='pack')return heal();
+ if(k==='tnt')return useTNT();
+ if(k==='abio')return useAbio();
+ if(k==='amat')return useAmat();
+}
+const killCoins=e=>Math.round((e.k==='w'?8:6)*lootMult()*(1+e.y/400));
+function blastBlocks(x0,x1,y0,y1){
+ let n=0;const got={};let extra='';
+ for(let y=Math.max(1,y0);y<=y1&&y<core();y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){
+  const t=cell(x,y);if(!isSolid(t)||t==='K')continue;
+  if(ORES[t]){S.inv[t]=(S.inv[t]||0)+1;got[t]=(got[t]||0)+1}
+  else if(t==='X')extra+=' '+crate(y);
+  const k=x+','+y;S.mods[k]='.';dmg.delete(k);n++;
+ }
+ const ores=Object.keys(got).map(k=>`${got[k]} ${nameOf(k)}`).join(', ');
+ return `${n} blocks destroyed.${ores?` Collected ${ores}.`:''}${extra}`;
+}
+function dropDown(){let f=0;while(S.y<core()-1&&cell(S.x,S.y+1)==='.'&&!enemyAt(S.x,S.y+1)){S.y++;f++}if(f)sfx.fall(f);return f}
+function boom(big){play('cannon',{v:1,rate:big?.45:.6});play('break',{v:1,rate:big?.5:.7});nz(big?1.4:.9,{f:400,to:50,v:.9})}
+function afterBlast(m){const f=dropDown();if(f)m+=` Fell ${f}. Depth ${S.y}.`;if(S.y>S.deep)S.deep=S.y;spawnAhead();hud();save(false);say(m)}
+function useTNT(){
+ S.tnt--;boom(false);
+ const x0=Math.max(0,Math.min(W-4,S.x-1)),y0=S.y+1,y1=S.y+4;
+ let m=`TNT! ${blastBlocks(x0,x0+3,y0,y1)}`,k=0,c=0;
+ for(const e of enemies.slice())if(e.x>=x0&&e.x<=x0+3&&e.y>=y0&&e.y<=y1){e.hp-=40*(1+.2*trips());if(e.hp<=0){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}}
+ if(k){S.coins+=c;m+=` ${k} creature${k>1?'s':''} defeated, plus ${c} coins.`}
+ m+=` ${S.tnt} TNT left.`;afterBlast(m);
+}
+function useAbio(){
+ S.abio--;play('radar',{v:1,rate:.5});tone(1200,1.2,{type:'sawtooth',to:60,v:.25});
+ let k=0,c=0;
+ for(const e of enemies.slice())if(e.y>=S.y-4&&e.y<=S.y+7){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
+ S.coins+=c;hud();save(false);
+ say(`Anti-Biomatter Blast! ${k?`${k} creature${k>1?'s':''} wiped out, plus ${c} coins.`:'No creatures were in range.'} ${S.abio} left.`);
+}
+function useAmat(){
+ S.amat--;boom(true);tone(80,1.5,{type:'sawtooth',to:30,v:.3});
+ afterBlast(`Antimatter Blast! ${blastBlocks(0,W-1,S.y+1,S.y+12)} ${S.amat} left.`);
+}
 function heal(){
  if(!S||paused)return;audio();
  if(!S.packs){say('No health packs.');return}
@@ -434,7 +492,7 @@ function oreValue(){let v=0;const m=lootMult();for(const k in S.inv)v+=S.inv[k]*
 function status(){
  if(!S||paused)return;audio();
  const where=S.y===0?'On the surface, by the shop.':`${core()-S.y} to the core.`;
- say(`Column ${S.x+1}, depth ${S.y}. ${where} Health ${S.hp} of ${mhp()}. Holding ${toolName(curTool())}. Health packs ${S.packs}. Ore worth ${oreValue()} coins. ${S.coins} coins. Left: ${desc(S.x-1,S.y)}. Right: ${desc(S.x+1,S.y)}. Below: ${desc(S.x,S.y+1)}. Above: ${desc(S.x,S.y-1)}.`);
+ say(`Column ${S.x+1}, depth ${S.y}. ${where} Health ${S.hp} of ${mhp()}. Holding ${toolName(curTool())}. Health packs ${S.packs}. Selected usable: ${itemName(S.usel||'pack')}, ${itemCount(S.usel||'pack')} left. Ore worth ${oreValue()} coins. ${S.coins} coins. Left: ${desc(S.x-1,S.y)}. Right: ${desc(S.x+1,S.y)}. Below: ${desc(S.x,S.y+1)}. Above: ${desc(S.x,S.y-1)}.`);
 }
 function radar(){
  if(!S||paused)return;audio();sfx.ping();
@@ -629,6 +687,7 @@ function renderShop(note,focusId){
  <div class="list">
   ${S.weapons.map(w=>`<button id="b-upg-${w}"><b>Upgrade ${wName(w)}</b>: range level ${uLvl('r',w)}, damage level ${uLvl('d',w)}, firing rate level ${uLvl('f',w)}.</button>`).join('')}
   <button id="b-pistol" ${!S.weapons.includes('pistol')&&S.coins>=PISTOL?'':'disabled'}><b>${wName('pistol')}</b>, starter weapon. ${S.weapons.includes('pistol')?'Owned':PISTOL+' coins'}.</button>
+  ${ITEMS.filter(it=>it.k!=='pack').map(it=>{const n=itemCount(it.k),lock=it.w&&it.w!==S.world?`Only sold on ${THEMES[it.w].planet}`:(it.trips&&totalWins()<it.trips)?`Unlocks after ${it.trips} trips to the core`:'';const ok=!lock&&n<it.max&&S.coins>=it.c;return`<button id="b-item-${it.k}" ${ok?'':'disabled'}><b>${it.n}</b>, ${it.d}. You have ${n} of ${it.max}. ${lock||(n>=it.max?'Full':it.c+' coins')}.</button>`}).join('')}
   <button id="b-pack" ${S.packs<5&&S.coins>=PACK?'':'disabled'}><b>Health pack</b>, heals 100. You have ${S.packs} of 5. ${S.packs>=5?'Full':PACK+' coins'}.</button>
  </div>
  <div class="row"><button id="b-go2" class="pri">Start digging</button></div>`;
@@ -644,6 +703,7 @@ $('shopIn').addEventListener('click',e=>{
  if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
  else if(id==='b-sell'){const v=oreValue();S.coins+=v;S.inv={};sfx.coin(60);msg=`Sold your ore for ${v} coins.`}
  else if(id==='b-pistol'){S.coins-=PISTOL;S.weapons.unshift('pistol');S.tool=0;sfx.buy();msg=`Bought the ${wName('pistol')}. Use Switch tool to hold it.`}
+ else if(id.startsWith('b-item-')){const it=ITEMS.find(z=>z.k===id.slice(7));if(!it||S.coins<it.c||itemCount(it.k)>=it.max)return;S.coins-=it.c;S[it.k]=(S[it.k]||0)+1;sfx.buy();msg=`Bought ${it.n}. You have ${S[it.k]}.`}
  else if(id==='b-pack'){S.coins-=PACK;S.packs++;sfx.buy();msg=`Bought a health pack. You have ${S.packs}.`}
  else{const[,kind,i]=id.split('-');const arr={pick:PICKS,radar:RADAR,armor:ARMOR,fire:FIRE,health:HEALTH}[kind],n=+i;
   if(S.coins<arr[n].c)return;S.coins-=arr[n].c;S[kind]=n;if(kind==='health')S.hp=mhp();sfx.buy();
@@ -723,7 +783,7 @@ zone.addEventListener('pointerup',e=>{
  ax>ay?act(Math.sign(dx),0):act(0,Math.sign(dy));
 });
 zone.addEventListener('pointercancel',()=>{p0=null});
-const B={bTool:switchTool,bRadar:radar,bStatus:status,bHeal:heal,
+const B={bTool:switchTool,bItem:switchUsable,bRadar:radar,bStatus:status,bHeal:useItem,
  bShop:()=>{if(S&&S.y===0&&!paused){audio();openShop()}},bMenu:()=>{if($('pStart').hidden)openMenu()}};
 for(const k in B)$(k).addEventListener('click',()=>B[k]());
 const HOLD={bU:[0,-1],bD:[0,1],bL:[-1,0],bR:[1,0]};let holdT=0,holdI=0,lastPD=0;
@@ -748,7 +808,7 @@ document.addEventListener('keydown',e=>{
  if(map[k]){e.preventDefault();const now=performance.now();if(now-lastKey<110)return;lastKey=now;act(...map[k]);return}
  if(e.target.tagName==='BUTTON'&&(k===' '||k==='enter'))return;
  if(k===' '||k==='t'){e.preventDefault();switchTool()}
- else if(k==='r')radar();else if(k==='i'||k==='q')status();else if(k==='h')heal();
+ else if(k==='r')radar();else if(k==='i'||k==='q')status();else if(k==='h')useItem();else if(k==='u')switchUsable();
  else if(k==='e'&&S.y===0)openShop();
 });
 $('play').addEventListener('click',()=>{audio();closePanels();say(S.y===0?`Surface, column ${S.x+1}, depth 0. Swipe down to dig. The shop is open to you here.`:`Column ${S.x+1}, depth ${S.y}. Health ${S.hp}.`)});
