@@ -1,0 +1,750 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Echo to the Core</title>
+<meta name="claude:search" content="Echo to the Core is a blind-accessible 2D digging game: dig down through 2,000 layers of rock toward the center of the earth, collecting ore, fighting worms and bats, and upgrading your pickaxe at the surface shop. Every block, enemy and hazard has its own sound, and a radar button reads out what is around you by column and depth. Play with swipes, on-screen buttons or arrow keys. It resembles classic dig-down mining games like Motherload or Diggy.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120c09;--panel:#221812;--ink:#f6ead8;--dim:#c4ad93;--acc:#ffb02e;--line:#43301f}
+html,body{height:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;gap:10px 16px;padding:10px 0 8px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:800;color:var(--acc)}
+.hud{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--dim);margin-left:auto;align-items:center}
+.hud b{color:var(--ink);font-weight:600}
+.bar{width:80px;height:10px;background:#3a2a20;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#e0245e}
+#zone{flex:1;position:relative;border-radius:14px;overflow:hidden;touch-action:none;background:#000;min-height:180px;user-select:none;-webkit-user-select:none}
+#zone:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#log{font-size:14px;color:var(--dim);min-height:24px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:12px}
+.pad .wide{grid-column:1/-1;min-height:64px;font-size:19px;font-weight:800;border:2px solid var(--acc)}
+.pad .mv{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none;min-height:92px;font-size:19px;font-weight:800;border-width:2px}
+#bShop[hidden]+#bMenu{grid-column:span 2}
+button{font:inherit;font-weight:600;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 10px;cursor:pointer;font-size:15px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#1a1006;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.panel{position:fixed;inset:0;background:rgba(14,9,6,.97);overflow:auto;z-index:5;padding:max(24px,env(safe-area-inset-top,0px)) max(5vw,16px,env(safe-area-inset-right,0px)) 40px max(5vw,16px,env(safe-area-inset-left,0px))}
+.panel .in{max-width:640px;margin:0 auto}
+.panel h2{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:10px 0 12px;color:var(--acc);outline:none}
+.panel h3{font-size:18px;margin:24px 0 8px}
+.list{display:grid;gap:8px}
+.list button{text-align:left;font-weight:400}
+.list button b{font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.row button{flex:1 1 160px}
+.note{background:#2c1f15;border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px}
+.panel p,.panel li{max-width:65ch;color:#eadcc8}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div id="app">
+  <header>
+    <div class="hud" aria-hidden="true">
+      <span>Depth <b id="hDepth">0</b></span>
+      <span>Col <b id="hCol">5</b></span>
+      <span class="bar"><i id="hHp"></i></span>
+      <span>Coins <b id="hCoins">0</b></span>
+      <span><b id="hTool">Pickaxe</b></span>
+    </div>
+  </header>
+  <div id="zone" aria-hidden="true">
+    <canvas id="cv" aria-hidden="true"></canvas>
+  </div>
+  <div id="log" aria-hidden="true"></div>
+  <div class="pad">
+    <button id="bTool" class="wide">Switch tool</button>
+    <button id="bRadar">Radar</button>
+    <button id="bU" class="mv">Dig up</button>
+    <button id="bStatus">Status</button>
+    <button id="bL" class="mv">Dig left</button>
+    <button id="bD" class="mv">Dig down</button>
+    <button id="bR" class="mv">Dig right</button>
+    <button id="bHeal">Heal</button>
+    <button id="bShop">Shop</button>
+    <button id="bMenu">Menu</button>
+  </div>
+</div>
+<div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+
+<section id="pStart" class="panel">
+  <div class="in">
+    <h2 tabindex="-1">Echo to the Core</h2>
+    <p>Dig 2,000 layers down to the core. Sell your ore at the surface shop, buy better pickaxes, and listen for worms, bats and bubbling lava.</p>
+    <p class="note">On iPhone with VoiceOver: turn the rotor to Direct Touch, then swipe on the game area. Swipe down to dig down, left and right to dig sideways, up to climb. Tap for radar, touch and hold for status. The buttons under the game do the same things.</p>
+    <p class="note" id="giftNote" hidden></p>
+    <div class="row"><button id="play" class="pri">Play</button><button id="help1">How to play</button><button id="newGame">Start a brand new game</button></div>
+  </div>
+</section>
+
+<section id="pShop" class="panel" hidden><div class="in" id="shopIn"></div></section>
+<section id="pMenu" class="panel" hidden><div class="in" id="menuIn"></div></section>
+
+<section id="pHelp" class="panel" hidden>
+  <div class="in">
+    <h2 tabindex="-1">How to play</h2>
+    <h3>Moving and digging</h3>
+    <ul>
+      <li>Hold a dig button to keep digging in that direction; let go to stop.</li>
+      <li>Swipe down, left or right to dig a block. Each swipe is one hit; harder blocks take more hits. When it breaks, you step into the hole.</li>
+      <li>Swipe up to climb. You can cling to walls, but in an open cave with nothing beside you, you fall.</li>
+      <li>Columns run 1 to 10 from left to right. Depth starts at 0 on the surface and the core is at depth 2,000.</li>
+      <li>The rumble gets deeper the further down you go.</li>
+    </ul>
+    <h3>Tools and fighting</h3>
+    <ul>
+      <li>Switch tool cycles between your pickaxe and any weapons. With a weapon out, swipe toward an enemy to shoot.</li>
+      <li>Worms crawl left and right along cave floors toward you with a low grinding sound. They can't dig through rock. Bats squeak and fly through open caves.</li>
+      <li>Lava bubbles and hisses. Stepping into it burns every second. Fire resistance from the shop lowers the burn.</li>
+    </ul>
+    <h3>Radar and status</h3>
+    <ul>
+      <li>Radar reads out enemies, lava, ore and crates as column and depth, dangers first. Upgrade it to scan more rows below you.</li>
+      <li>Status tells you where you are, your health and what is on each side of you.</li>
+    </ul>
+    <h3>Shop and trips</h3>
+    <ul>
+      <li>Dying or using Return to surface in the menu takes you back to the shop with full health. You keep everything you dug.</li>
+      <li>You can carry 5 health packs, and each one heals 100. Max health upgrades in the shop raise your health up to 250. Supply crates hold weapons, coins and, rarely, health.</li>
+      <li>Reaching the core finishes a trip. The world is rebuilt, enemies get tougher, ore gets more valuable, and new shop upgrades unlock. Five trips unlock a new planet.</li>
+    </ul>
+    <h3>Sounds</h3>
+    <p>Recorded sound effects come from Freesound.org and are public domain (CC0).</p>
+    <h3>Keyboard</h3>
+    <p>Arrow keys dig and move. Space switches tool, R is radar, I is status, H heals, E opens the shop, Escape opens the menu.</p>
+    <div class="row"><button id="helpBack" class="pri">Back</button></div>
+  </div>
+</section>
+
+<script>
+{
+const W=10,KEY='echo-core-save-1';
+const core=()=>S&&S.world==='alien'?3000:2000;
+const nd=y=>Math.round(y*2000/core());
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),zone=$('zone'),live=$('live'),logEl=$('log');
+
+const THEMES={
+ earth:{planet:'Earth',tool:'pickaxe',
+  names:{'.':'open space','#':'world edge',d:'dirt',s:'stone',h:'hard rock',p:'deep rock',m:'magma rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the core',L:'lava',R:'rad sludge',X:'supply crate',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite'},
+  enemy:{w:'worm',b:'bat'},
+  tools:['Rusty Pickaxe','Copper Pickaxe','Iron Pickaxe','Steel Pickaxe','Diamond Pickaxe','Core-forged Pickaxe','Starbreaker Pickaxe','Titan Pickaxe','Neutron Pickaxe','Singularity Pickaxe'],
+  armor:['No armor','Leather Armor','Chain Armor','Plate Armor','Core Armor'],
+  col:{sky:'#79b8d6',sky2:'#cfe7ee',cave:'#1a120d','#':'#050302',d:'#7a4e2d',s:'#6f6a66',h:'#524b56',p:'#3b3242',m:'#5c2a1c',q:'#3a2a22',j:'#2a2230',z:'#15121c',K:'#ffb02e',L:'#ff5a1f',R:'#d8ff00',X:'#a87532',c:'#141414',u:'#e07b39',i:'#dcc6b0',v:'#eef4f7',g:'#ffd23f',r:'#e0245e',D:'#7ff0ff',E:'#2ee66b',grass:'#5fae3e',roof:'#b8402e',wall:'#8a5a34',dark:'0,0,0',e1:'#e58fa0',e2:'#2b2230'}},
+ alien:{planet:'Planet Vorr',tool:'laser drill',
+  names:{'.':'open space','#':'world edge',d:'dust',s:'shale',h:'crystal rock',p:'void rock',m:'star rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the alien core',L:'plasma',R:'rad sludge',X:'alien cache',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite'},
+  enemy:{w:'burrower',b:'drone'},
+  tools:['Laser Drill Mark 1','Laser Drill Mark 2','Laser Drill Mark 3','Laser Drill Mark 4','Laser Drill Mark 5','Laser Drill Mark 6','Laser Drill Mark 7','Laser Drill Mark 8','Laser Drill Mark 9','Laser Drill Mark 10'],
+  armor:['No suit','Flex Suit','Alloy Suit','Plasma Suit','Void Suit'],
+  col:{sky:'#2b0f45',sky2:'#6b2f8f',cave:'#0d0a1a','#':'#020106',d:'#6a4a8c',s:'#3e4d70',h:'#2f5f6b',p:'#2a2450',m:'#4a1d5e',q:'#1d4a5a',j:'#3a1d6a',z:'#140a2a',K:'#3dffd2',L:'#b6ff3b',R:'#e6ff00',X:'#3dd6c4',c:'#f2f7a1',u:'#4fa3ff',i:'#c7d1ff',v:'#ffffff',g:'#ffb84d',r:'#ff3d9a',D:'#9b7bff',E:'#5dffb0',F:'#e8b04a',grass:'#3dffd2',roof:'#3dd6c4',wall:'#3e4d70',dark:'8,0,20',e1:'#7dff8a',e2:'#9aa7c7'}}
+};
+const BASE={d:{hp:2,t:1},s:{hp:4,t:1},h:{hp:7,t:2},p:{hp:11,t:3},m:{hp:16,t:4},q:{hp:22,t:5},j:{hp:28,t:6},z:{hp:34,t:7},K:{hp:5,t:1},X:{hp:3,t:1}};
+const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1600,p:.032},g:{v:50,a:800,b:1999,p:.026},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1500,b:1999,p:.015},E:{v:240,a:1700,b:1999,p:.012},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1}};
+const PICKS=[{p:1,t:1,c:0},{p:2,t:1,c:150},{p:3,t:2,c:600},{p:5,t:3,c:2000},{p:8,t:4,c:6000},{p:13,t:4,c:15000,k:1},{p:20,t:4,c:22000,k:3},{p:24,t:5,c:12000,w:'alien'},{p:32,t:6,c:20000,w:'alien'},{p:42,t:7,c:30000,w:'alien'}];
+const RADAR=[{n:1,c:0},{n:2,c:300},{n:3,c:1200},{n:5,c:4000,k:1},{n:8,c:12000,k:3},{n:12,c:25000,k:4}];
+const ARMOR=[{r:0,c:0},{r:.1,c:400},{r:.2,c:1500},{r:.35,c:5000,k:1},{r:.5,c:14000,k:2}];
+const FIRE=[{r:0,c:0},{r:.3,c:500},{r:.55,c:2500},{r:.8,c:8000}];
+const HEALTH=[{h:100,c:0},{h:130,c:250},{h:160,c:500},{h:190,c:750},{h:220,c:1000},{h:250,c:1250}];
+const mhp=()=>(HEALTH[S.health||0]||HEALTH[0]).h;
+const WEAP={pistol:{n:['Pistol','Ion Pistol'],d:4,g:5,cd:450},shotgun:{n:['Shotgun','Scatter Blaster'],d:10,g:2,cd:900},rifle:{n:['Hunting Rifle','Rail Rifle'],d:7,g:8,cd:700},flamer:{n:['Flamethrower','Plasma Torch'],d:4,g:3,cd:220},cannon:{n:['Plasma Cannon','Void Cannon'],d:18,g:6,cd:1100}};
+const PISTOL=100,PACK=120,MAXHP=100;
+
+let S=null,enemies=[],spawnedTo=0,dmg=new Map(),paused=true,camY=-3;
+let lavaWarn='',lavaWarnT=0,lavaT=0,bubT=0,saveT=0,cdUntil=0,resetArm=false;
+
+const T=()=>THEMES[S.world];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const nameOf=t=>T().names[t]||t;
+const wi=()=>S.world==='alien'?1:0;
+const wName=id=>WEAP[id].n[wi()];
+const trips=()=>S.wins[S.world];
+const totalWins=()=>S.wins.earth+S.wins.alien;
+const diff=()=>(S.world==='alien'?1.5:1)*(1+.35*trips());
+const lootMult=()=>(S.world==='alien'?1.5:1)*(1+.25*trips());
+const newSeed=()=>(Math.random()*2147483647)|0;
+const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],tool:0,packs:0,wins:{earth:0,alien:0},world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
+
+/* ---------- world ---------- */
+function h(a,b,c){let n=(S.seed|0)^Math.imul(a+1000,374761393)^Math.imul(b+7,668265263)^Math.imul(c+3,1442695041);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;n=Math.imul(n,2246822519);n^=n>>>13;return (n>>>0)/4294967296}
+function vn(fx,fy){const ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);const a=h(ix,iy,7),b=h(ix+1,iy,7),c=h(ix,iy+1,7),d=h(ix+1,iy+1,7);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}
+const baseKey=y=>{if(S&&S.world==='alien'&&y>=2000)return y<2333?'q':y<2666?'j':'z';y=nd(y);return y<12?'d':y<400?'s':y<900?'h':y<1500?'p':'m'};
+function baseAt(x,y){if(y<12)return'd';if(y<40)return h(x,y,5)<.5?'d':'s';return baseKey(y)}
+function gen(x,y){
+ if(y===core())return'K';
+ const yn=nd(y);
+ if(y>6&&vn(x/2.6,y/3.2)>.74-yn*.00004)return'.';
+ if(yn>100&&h(x,y,1)<Math.min(.03,.004+yn*.000015))return(S.world==='alien'&&y>=1800)?'R':'L';
+ if(y>15&&h(x,y,2)<.0025)return'X';
+ const r=h(x,y,3);let acc=0;
+ for(const k of'FEDrgvuic'){const o=ORES[k];if(o.w&&o.w!==S.world)continue;const yy=o.raw?y:yn;if(yy>=o.a&&yy<=o.b){acc+=o.p+((k==='v'||k==='g')&&yn>1000&&yn<=1300?.02:0);if(r<acc)return k}}
+ return baseAt(x,y);
+}
+function cell(x,y){if(x<0||x>=W||y>core())return'#';if(y<=0)return'.';const k=x+','+y;return k in S.mods?S.mods[k]:gen(x,y)}
+const isSolid=t=>t!=='.'&&t!=='L'&&t!=='R'&&t!=='#';
+const isHaz=t=>t==='L'||t==='R';
+const hazName=()=>S.world==='alien'?`${nameOf('L')} and ${nameOf('R')}`:nameOf('L');
+const info=(t,y)=>BASE[t]||{hp:BASE[baseKey(y)].hp+2,t:BASE[baseKey(y)].t};
+const enemyAt=(x,y)=>enemies.find(e=>e.x===x&&e.y===y);
+const clinging=()=>isSolid(cell(S.x-1,S.y))||isSolid(cell(S.x+1,S.y));
+
+/* ---------- speech ---------- */
+let sayT=0,swPre='';
+function say(m){
+ if(swPre){m=swPre+m;swPre=''}
+ logEl.textContent=m;
+ if(S&&S.voice==='tts'&&window.speechSynthesis){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m);u.rate=1.9;speechSynthesis.speak(u)}catch(e){}return}
+ live.textContent='';clearTimeout(sayT);sayT=setTimeout(()=>{live.textContent=m},40);
+}
+
+/* ---------- audio ---------- */
+let ac=null,master=null,nb=null,amb=null;
+function audio(){
+ if(ac){if(ac.state==='suspended')ac.resume();return}
+ try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ master=ac.createGain();master.gain.value=S.vol;master.connect(ac.destination);
+ nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const src=ac.createBufferSource();src.buffer=nb;src.loop=true;
+ const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+ const g=ac.createGain();g.gain.value=.02;src.connect(f);f.connect(g);g.connect(master);src.start();
+ const o=ac.createOscillator();o.type='sine';o.frequency.value=60;const og=ac.createGain();og.gain.value=0;o.connect(og);og.connect(master);o.start();
+ amb={f,g,o,og};
+ loadSounds();
+}
+function out(pan){const g=ac.createGain();if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan||0));g.connect(p);p.connect(master)}else g.connect(master);return g}
+function env(g,t,v,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d)}
+function tone(f,d,o={}){if(!ac)return;const t=ac.currentTime+(o.at||0),os=ac.createOscillator(),g=out(o.pan);os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+d);env(g,t,o.v??.2,d);os.connect(g);os.start(t);os.stop(t+d+.05)}
+function nz(d,o={}){if(!ac)return;const t=ac.currentTime+(o.at||0),s=ac.createBufferSource();s.buffer=nb;const fl=ac.createBiquadFilter();fl.type=o.type||'lowpass';fl.frequency.setValueAtTime(o.f||1000,t);if(o.to)fl.frequency.exponentialRampToValueAtTime(o.to,t+d);fl.Q.value=o.q||1;const g=out(o.pan);env(g,t,o.v??.3,d);s.connect(fl);fl.connect(g);s.start(t,Math.random()*1.5);s.stop(t+d+.05)}
+/* recorded sounds from Freesound (all CC0), with synth fallbacks */
+const SND={},SN='dirt pick1 pick2 pick3 stone clang break coin worm bat wings lava sizzle pistol shotgun rifle flamer cannon hurt heal radar buy rumble hum zap laser burrower drone crate death win step fall warn'.split(' ');
+let rum=null;
+function loadSounds(){SN.forEach(n=>fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(buf=>{SND[n]=buf;if(n==='rumble')startRumble()}).catch(()=>{}))}
+function play(n,o={}){const b=SND[n];if(!ac||!b)return false;const t=ac.currentTime+(o.at||0),s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=o.rate||1;const g=out(o.pan);g.gain.value=o.v??.8;s.connect(g);s.start(t);return true}
+const rr=(a,b)=>a+Math.random()*(b-a);
+function startRumble(){const s=ac.createBufferSource();s.buffer=SND.rumble;s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1200;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);s.start();rum={s,f,g}}
+const sfx={
+ hit(t,pan){
+  if(S.world==='alien'){if(play('hum',{v:.3,pan,rate:rr(1.1,1.3)})){play('zap',{v:.45,pan,rate:rr(.9,1.1)});return}
+   tone(700,.14,{type:'sawtooth',v:.07,to:1500,pan});tone(110,.14,{type:'square',v:.05,pan});nz(.08,{type:'highpass',f:4000,v:.08,pan,at:.1});return}
+  const k=ORES[t]?baseKey(S.y):t,pk='pick'+(1+Math.floor(Math.random()*3));
+  let ok=false;
+  if(k==='d')ok=play('dirt',{pan,v:.9,rate:rr(.9,1.1)});
+  else if(k==='s')ok=play(pk,{pan,v:.9,rate:rr(.95,1.05)});
+  else if(k==='h')ok=play(pk,{pan,v:.8,rate:rr(.85,.95)})&&play('clang',{pan,v:.25,rate:rr(1.2,1.4)});
+  else ok=play('stone',{pan,v:.9,rate:rr(.7,.85)})&&play('clang',{pan,v:.3,rate:rr(.8,1)});
+  if(!ok){
+   if(k==='d')nz(.13,{f:450,v:.45,pan});
+   else if(k==='s'){nz(.08,{type:'bandpass',f:2200,q:3,v:.45,pan});tone(1700,.05,{type:'square',v:.04,pan})}
+   else if(k==='h'){nz(.09,{type:'bandpass',f:3000,q:4,v:.4,pan});tone(2500,.12,{type:'triangle',v:.12,pan})}
+   else{tone(1250,.18,{type:'triangle',v:.13,pan});nz(.12,{type:'bandpass',f:900,q:2,v:.35,pan})}}
+  if(ORES[t])tone(2400+ORES[t].v*6,.08,{v:.05,pan,at:.03});
+  if(t==='X')nz(.1,{type:'bandpass',f:600,q:5,v:.4,pan});
+ },
+ brk(pan,t){if(t==='X'?play('crate',{pan,v:.8}):play('break',{pan,v:.7,rate:rr(.9,1.15)}))return;nz(.32,{f:1100,to:180,v:.45,pan})},
+ coin(v){if(play('coin',{v:.6,rate:.9+Math.min(.6,v/200)}))return;const f=700+Math.min(900,v*5);tone(f,.1,{v:.12});tone(f*1.5,.16,{v:.1,at:.08})},
+ step(){if(play('step',{v:.4,rate:rr(.9,1.1)}))return;nz(.04,{type:'highpass',f:1800,v:.07})},
+ fall(n){nz(Math.min(.6,.1+n*.05),{type:'bandpass',f:1400,to:250,v:.15});if(play('fall',{v:.8,at:Math.min(.6,.1+n*.05)}))return;nz(.18,{f:260,v:.5,at:Math.min(.6,.1+n*.05)})},
+ thunk(pan){tone(85,.16,{type:'square',v:.12,pan})},
+ warn(){if(play('warn',{v:.6}))return;tone(440,.14,{type:'square',v:.1});tone(330,.2,{type:'square',v:.1,at:.16})},
+ ping(){if(play('radar',{v:.55}))return;tone(1200,.22,{v:.14,to:1900});tone(1900,.4,{v:.05,at:.22})},
+ enemy(k,pan,dist){const v=.4/(1+dist*.55);
+  if(S.world==='alien'){if(play(k==='w'?'burrower':'drone',{v:k==='w'?Math.min(1.4,.75/(1+dist*.35))*3:v*2,pan,rate:rr(.85,1.1)}))return;
+   if(k==='w'){tone(75,.45,{type:'square',v:v*.25,pan,to:60});nz(.4,{type:'bandpass',f:300,q:6,v:v,pan})}else tone(520,.45,{type:'sawtooth',v:v*.25,pan,to:580});return}
+  if(k==='w'){const wv=Math.min(1.4,.75/(1+dist*.35));if(play('worm',{v:wv*3,pan,rate:rr(.75,.9)}))return;nz(.55,{type:'bandpass',f:140,q:2,v:wv*1.6,pan});tone(55,.45,{type:'sawtooth',v:wv*.3,pan});return}
+  if(play('bat',{v:v*1.6,pan,rate:rr(.9,1.25)})){play('wings',{v:v*1.3,pan,at:.15,rate:rr(1.1,1.4)});return}
+  for(let i=0;i<3;i++){tone(3600,.04,{to:2600,v:v*.45,pan,at:i*.09});nz(.05,{type:'bandpass',f:700,q:3,v:v*.6,pan,at:i*.09+.04})}},
+ gun(id,pan){
+  if(S.world==='alien'){if(id==='cannon'?play('cannon',{pan,v:.8,rate:1.15}):play('laser',{pan,v:.7,rate:{pistol:1.2,shotgun:.75,rifle:1.45,flamer:1.7}[id]}))return;
+   tone(id==='cannon'?600:1600,id==='cannon'?.4:.18,{type:'square',to:id==='cannon'?60:300,v:.14,pan});return}
+  if(play(id,{pan,v:.75}))return;
+  if(id==='flamer'){nz(.3,{type:'bandpass',f:800,q:.8,v:.5,pan});return}
+  if(id==='cannon'){tone(220,.45,{type:'sawtooth',to:40,v:.2,pan});nz(.4,{f:2000,to:100,v:.5,pan});return}
+  const big=id==='shotgun';nz(big?.3:.16,{f:big?2000:3500,to:200,v:.55,pan});tone(big?110:160,.1,{type:'square',to:60,v:.12,pan});
+  if(id==='rifle')nz(.4,{type:'bandpass',f:900,q:1,v:.12,pan,at:.08});
+ },
+ hitE(pan){tone(320,.1,{type:'square',to:150,v:.13,pan})},
+ kill(pan){tone(420,.35,{type:'sawtooth',to:70,v:.14,pan})},
+ hurt(){if(play('hurt',{v:.8,rate:rr(.95,1.08)}))return;tone(190,.25,{type:'sawtooth',to:90,v:.22});nz(.15,{f:900,v:.3})},
+ bubble(pan,d){if(play('lava',{v:.9/(1+d),pan,rate:rr(.85,1.1)}))return;for(let i=0;i<3;i++)tone(160+Math.random()*200,.07,{to:450+Math.random()*450,v:.16/(1+d),pan,at:i*.12+Math.random()*.05});nz(.3,{type:'highpass',f:3500,v:.04/(1+d),pan})},
+ geiger(pan,d){for(let i=0;i<7;i++)nz(.012,{type:'highpass',f:4500,v:.35/(1+d*.5),pan,at:Math.random()*.9})},
+ sizzle(){if(play('sizzle',{v:.8}))return;nz(.5,{type:'highpass',f:3000,v:.25})},
+ chime(){[660,880,1320].forEach((f,i)=>tone(f,.3,{v:.08,at:i*.1}))},
+ win(){if(play('win',{v:.8}))return;[523,659,784,1047,1319].forEach((f,i)=>tone(f,.5,{v:.12,at:i*.13,type:'triangle'}))},
+ tool(){tone(600,.06,{type:'square',v:.06});tone(900,.08,{type:'square',v:.06,at:.07})},
+ heal(){if(play('heal',{v:.6}))return;tone(500,.35,{to:1000,v:.12})},
+ die(){if(play('death',{v:.8}))return;tone(300,.9,{type:'sawtooth',to:50,v:.2})},
+ buy(){if(play('buy',{v:.55}))return;tone(1000,.08,{v:.1});tone(1500,.15,{v:.1,at:.07})}
+};
+function ambience(){
+ if(!amb)return;const t=ac.currentTime,y=S.y,fr=y/core();
+ if(rum){const under=y>0;rum.g.gain.setTargetAtTime(under?.25+.55*fr:0,t,.5);rum.f.frequency.setTargetAtTime(1300-1000*fr,t,.5);rum.s.playbackRate.setTargetAtTime(Math.max(.5,1-.45*fr),t,.5)}
+ if(y<=0){amb.f.frequency.setTargetAtTime(S.world==='alien'?500:1000,t,.3);amb.g.gain.setTargetAtTime(.02,t,.3);amb.og.gain.setTargetAtTime(S.world==='alien'?.015:0,t,.3);amb.o.frequency.setTargetAtTime(90,t,.3)}
+ else{amb.f.frequency.setTargetAtTime(380-320*fr,t,.4);amb.g.gain.setTargetAtTime(.035+.1*fr,t,.4);amb.og.gain.setTargetAtTime(.02+.07*fr,t,.4);amb.o.frequency.setTargetAtTime((S.world==='alien'?85:68)-42*fr+(S.world==='alien'?Math.sin(performance.now()/700)*4:0),t,.4)}
+ amb.o.type=S.world==='alien'?'triangle':'sine';
+}
+
+/* ---------- actions ---------- */
+const carried=()=>S.weapons.filter(w=>!(S.stowed||[]).includes(w));
+const tools=()=>['pick',...carried()];
+function curTool(){const l=tools();if(S.tool>=l.length)S.tool=0;return l[S.tool]}
+const toolName=id=>id==='pick'?T().tools[S.pick]:wName(id);
+const dirWord=(dx,dy)=>dx<0?'to your left':dx>0?'to your right':dy<0?'above you':'below you';
+
+function act(dx,dy){
+ if(paused||!S)return;audio();
+ const nx=S.x+dx,ny=S.y+dy,tool=curTool();
+ if(tool!=='pick'){
+  let x=S.x,y=S.y,tgt=false;
+  for(let i=1;i<=WEAP[tool].g;i++){x+=dx;y+=dy;if(x<0||x>=W||y>core())break;if(enemyAt(x,y)){tgt=true;break}}
+  if(tgt){fire(tool,dx,dy);return}
+  S.tool=0;sfx.tool();hud();swPre=`Switched to ${T().tools[S.pick]}. `;
+  act(dx,dy);if(swPre)say('');return}
+ const e=enemyAt(nx,ny);
+ if(e){if(carried().length){const best=carried().reduce((a,b)=>WEAP[b].d>WEAP[a].d?b:a);S.tool=tools().indexOf(best);sfx.tool();hud();cdUntil=0;fire(best,dx,dy,`Switched to ${wName(best)}. `);return}hitEnemy(e,1+PICKS[S.pick].p*.6);return}
+ if(nx<0||nx>=W){sfx.thunk(dx);say('Edge of the world.');return}
+ if(ny<0){say('Open sky above. Swipe down to dig.');return}
+ const t=cell(nx,ny);
+ if(t==='.'){move(nx,ny,dy);return}
+ if(isHaz(t)){const k=nx+','+ny;
+  if(lavaWarn===k&&Date.now()-lavaWarnT<4000){lavaWarn='';move(nx,ny,dy)}
+  else{lavaWarn=k;lavaWarnT=Date.now();sfx.warn();say(`${cap(nameOf(t))} ${dirWord(dx,dy)}! Swipe again to step in.`)}
+  return}
+ dig(nx,ny,t,dx,dy);
+}
+function dig(x,y,t,dx,dy){
+ const inf=info(t,y),pk=PICKS[S.pick];
+ if(pk.t<inf.t){sfx.thunk(dx);const need=PICKS.findIndex(p=>p.t>=inf.t);say(`${cap(nameOf(ORES[t]?baseKey(y):t))} is too hard. You need the ${T().tools[need]} or better. The menu can take you back to the surface.`);return}
+ const k=x+','+y;let hp=dmg.has(k)?dmg.get(k):inf.hp;hp-=pk.p;sfx.hit(t,dx*.6);
+ if(hp>0){dmg.set(k,hp);return}
+ dmg.delete(k);S.mods[k]='.';sfx.brk(dx*.6,t);
+ let m='';
+ if(ORES[t]){S.inv[t]=(S.inv[t]||0)+1;sfx.coin(ORES[t].v);m=cap(nameOf(t))+'. '}
+ else if(t==='X')m=crate(y)+' ';
+ move(x,y,dy,m);
+}
+function move(x,y,dy,pre=''){
+ S.x=x;S.y=y;if(dy===0)sfx.step();
+ if(S.y>=core()){win();return}
+ const fell=settle();
+ let m=pre;
+ if(fell>0)m+=`Fell ${fell}. Depth ${S.y}.`;
+ else if(dy!==0)m+=S.y===0?'Surface, by the shop.':`Depth ${S.y}.`;
+ else m+=`Column ${S.x+1}.`;
+ if(isHaz(cell(S.x,S.y))&&S.y>0){m+=` You are in ${nameOf(cell(S.x,S.y))}!`;sfx.sizzle()}
+ const adj=[[-1,0,'left'],[1,0,'right'],[0,1,'below'],[0,-1,'above']].filter(a=>S.y+a[1]>0&&isHaz(cell(S.x+a[0],S.y+a[1]))).map(a=>`${nameOf(cell(S.x+a[0],S.y+a[1]))} ${a[2]}`);
+ if(adj.length)m+=` ${cap(adj.join(', '))}.`;
+ if(S.y>S.deep){if(Math.floor(S.y/100)>Math.floor(S.deep/100)){m+=` Passed depth ${Math.floor(S.y/100)*100}.`;sfx.chime()}S.deep=S.y}
+ say(m);spawnAhead();hud();
+}
+function settle(){
+ if(S.y===0)return 0;let f=0;
+ while(S.y<core()-1){
+  if(isHaz(cell(S.x,S.y)))break;
+  const b=cell(S.x,S.y+1);
+  if(isSolid(b)||b==='#'||clinging()||enemyAt(S.x,S.y+1))break;
+  S.y++;f++;
+ }
+ if(f)sfx.fall(f);return f;
+}
+function fire(id,dx,dy,pre=''){
+ const w=WEAP[id],now=performance.now();if(now<cdUntil)return;
+ cdUntil=now+w.cd;sfx.gun(id,dx*.6);
+ let x=S.x,y=S.y;
+ for(let i=1;i<=w.g;i++){x+=dx;y+=dy;const e=enemyAt(x,y);if(e){hitEnemy(e,w.d*(1+.2*trips()),pre);return}if(x<0||x>=W||y>core())break}
+ say(pre+'Missed.');
+}
+function hitEnemy(e,d,pre=''){
+ e.hp-=d;const pan=(e.x-S.x)*.6;sfx.hitE(pan);
+ const nm=T().enemy[e.k];
+ if(e.hp<=0){enemies=enemies.filter(z=>z!==e);const c=Math.round((e.k==='w'?8:6)*lootMult()*(1+e.y/400));S.coins+=c;sfx.kill(pan);say(pre+`${cap(nm)} defeated. Plus ${c} coins.`);hud()}
+ else say(pre+`Hit ${nm}.`);
+}
+function crate(y){
+ const r=Math.random(),cn=cap(nameOf('X'));
+ if(r<.12&&S.packs<5){S.packs++;sfx.heal();return`${cn}: a health pack! You have ${S.packs}.`}
+ const pool=['shotgun','rifle','flamer'].concat(y>1000?['cannon']:[]).filter(w=>!S.weapons.includes(w));
+ if(r<.55&&pool.length){const w=pool[Math.floor(Math.random()*pool.length)];S.weapons.push(w);sfx.chime();return`${cn}: you found a ${wName(w)}! Use Switch tool to hold it.`}
+ const c=Math.round((15+y/8)*lootMult());S.coins+=c;return`${cn}: ${c} coins.`;
+}
+function switchTool(){
+ if(!S||paused)return;audio();
+ if(!S.weapons.length){say(`You only have your ${T().tool}. Buy a ${wName('pistol')} at the shop or find weapons in crates.`);return}
+ if(!carried().length){say('All your weapons are left at the shop. Choose which ones to carry in the shop.');return}
+ S.tool=(S.tool+1)%tools().length;sfx.tool();say(toolName(curTool())+'.');hud();
+}
+function heal(){
+ if(!S||paused)return;audio();
+ if(!S.packs){say('No health packs.');return}
+ if(S.hp>=mhp()){say('Health is already full.');return}
+ S.packs--;S.hp=Math.min(mhp(),S.hp+100);sfx.heal();say(`Healed. Health ${S.hp} of ${mhp()}. ${S.packs} health pack${S.packs===1?'':'s'} left.`);hud();
+}
+function desc(x,y){if(x<0||x>=W)return'world edge';if(y<0)return'sky';const e=enemyAt(x,y);if(e)return T().enemy[e.k];const t=cell(x,y);return t==='.'?'open':nameOf(t)}
+function oreValue(){let v=0;const m=lootMult();for(const k in S.inv)v+=S.inv[k]*Math.round(ORES[k].v*m);return v}
+function status(){
+ if(!S||paused)return;audio();
+ const where=S.y===0?'On the surface, by the shop.':`${core()-S.y} to the core.`;
+ say(`Column ${S.x+1}, depth ${S.y}. ${where} Health ${S.hp} of ${mhp()}. Holding ${toolName(curTool())}. Health packs ${S.packs}. Ore worth ${oreValue()} coins. ${S.coins} coins. Left: ${desc(S.x-1,S.y)}. Right: ${desc(S.x+1,S.y)}. Below: ${desc(S.x,S.y+1)}. Above: ${desc(S.x,S.y-1)}.`);
+}
+function radar(){
+ if(!S||paused)return;audio();sfx.ping();
+ const n=RADAR[S.radar].n,f=[];
+ for(let y=Math.max(0,S.y-1);y<S.y+n&&y<=core();y++)for(let x=0;x<W;x++){
+  if(x===S.x&&y===S.y)continue;
+  const d=Math.abs(x-S.x)+Math.abs(y-S.y),at=` at column ${x+1}, depth ${y}`;
+  const e=enemyAt(x,y);if(e)f.push({p:0,y,d,v:0,s:cap(T().enemy[e.k])+at});
+  if(y<S.y)continue;
+  const t=cell(x,y);
+  if(isHaz(t))f.push({p:1,y,d,v:0,s:cap(nameOf(t))+at});
+  else if(ORES[t]||t==='X'||t==='K')f.push({p:2,y,d,v:ORES[t]?ORES[t].v:t==='K'?1e9:75,s:cap(nameOf(t))+at});
+ }
+ const rk=z=>z.y===S.y?0:z.y<S.y?1:z.y-S.y+1;
+ const dg=z=>z.p<2?0:1;
+ f.sort((a,b)=>dg(a)-dg(b)||(dg(a)===0?(a.d-b.d||a.p-b.p):(rk(a)-rk(b)||b.v-a.v||a.d-b.d)));
+ const rows=n===1?`depth ${S.y}`:`depths ${S.y} to ${Math.min(core(),S.y+n-1)}`;
+ if(!f.length){say(`Radar: nothing on ${rows}.`);return}
+ say(`Radar. ${f.map(z=>z.s).join('. ')}.`);
+}
+
+/* ---------- enemies ---------- */
+function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='w'?7:4)*d,dm:(k==='w'?9:6)*d,iv:(k==='w'?1500:850)/Math.min(1.8,Math.sqrt(diff())),nx:0,at:0,snd:0})}
+function spawnAhead(){
+ while(spawnedTo<S.y+12&&spawnedTo<core()-1){
+  const y=++spawnedTo;if(y<10)continue;
+  const dm=Math.min(2,diff());
+  const open=[];for(let i=0;i<W;i++)if(cell(i,y)==='.'&&!enemyAt(i,y))open.push(i);
+  const floor=open.filter(i=>isSolid(cell(i,y+1)));
+  if(floor.length&&Math.random()<(.03+y/2000*.09)*dm*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
+  if(open.length&&Math.random()<.18*dm)addEnemy('b',open[Math.floor(Math.random()*open.length)],y);
+ }
+ if(enemies.length>45)enemies=enemies.filter(e=>Math.abs(e.y-S.y)<30);
+}
+const dirFrom=e=>e.x<S.x?'the left':e.x>S.x?'the right':e.y<S.y?'above':'below';
+function stepEnemy(e,dx,dy){
+ const opts=[];if(dx)opts.push([Math.sign(dx),0]);if(dy&&e.k!=='w')opts.push([0,Math.sign(dy)]);
+ if(Math.abs(dy)>Math.abs(dx))opts.reverse();
+ for(const[a,b]of opts){const tx=e.x+a,ty=e.y+b;
+  if(tx<0||tx>=W||ty<1||ty>=core())continue;
+  if(enemyAt(tx,ty)||(tx===S.x&&ty===S.y))continue;
+  const t=cell(tx,ty);
+  if(t==='.'&&(e.k!=='w'||isSolid(cell(tx,ty+1)))){e.x=tx;e.y=ty;return}
+ }
+}
+function hurt(n,why){
+ n=Math.max(1,Math.round(n));S.hp-=n;sfx.hurt();
+ if(S.hp<=0){S.hp=0;die();return}
+ say(`${why}. Health ${S.hp}.`);hud();
+}
+function toSurface(){S.x=4;S.y=0;S.hp=mhp();dmg.clear();enemies=enemies.filter(e=>e.y>15);spawnAhead()}
+function die(){const d=S.y;sfx.die();toSurface();save();openShop(`You died at depth ${d}. You are back at the surface with full health, and you kept everything you dug.`)}
+function win(){
+ S.wins[S.world]++;const n=S.wins[S.world],tw=totalWins(),place=nameOf('K');
+ S.seed=newSeed();S.mods={};enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();
+ let m=`You reached ${place}! Trip ${n} complete. The world has been rebuilt: enemies are tougher and ore is worth more.`;
+ const un=[];
+ PICKS.forEach((p,i)=>{if(p.k===tw)un.push(T().tools[i])});
+ RADAR.forEach((p,i)=>{if(p.k===tw)un.push(`Radar level ${i+1}`)});
+ ARMOR.forEach((p,i)=>{if(p.k===tw)un.push(T().armor[i])});
+ FIRE.forEach((p,i)=>{if(p.k===tw)un.push(`Fire resistance level ${i}`)});
+ if(un.length)m+=` New in the shop: ${un.join(', ')}.`;
+ if(S.world==='earth'&&n===5)m+=` You unlocked ${THEMES.alien.planet}! Open the menu to travel there.`;
+ save();openShop(m);
+}
+
+/* ---------- loop ---------- */
+function tick(){
+ if(!S||paused)return;
+ const now=performance.now();
+ for(const e of enemies.slice()){
+  const dx=S.x-e.x,dy=S.y-e.y,dist=Math.abs(dx)+Math.abs(dy);
+  if(Math.abs(dy)>10)continue;
+  if(now>=e.snd&&dist<=6){e.snd=now+1300+Math.random()*600;sfx.enemy(e.k,(e.x-S.x)/4,dist)}
+  if(dist===1){if(now>=e.at){e.at=now+(S.world==='earth'?3500:2500);hurt(e.dm*(1-ARMOR[S.armor].r),`${cap(T().enemy[e.k])} attacks from ${dirFrom(e)}`);if(paused)return}continue}
+  if(now<e.nx)continue;e.nx=now+e.iv;
+  if(dist<=7&&S.y>0)stepEnemy(e,dx,dy);
+ }
+ if(S.y>0&&isHaz(cell(S.x,S.y))&&now>=lavaT){lavaT=now+1000;const rad=cell(S.x,S.y)==='R';rad?sfx.geiger(0,0):sfx.sizzle();hurt(20*(1-FIRE[S.fire].r)*(1+S.y/2000),rad?'Radiation burns':'Burning');if(paused)return}
+ if(now>=bubT){bubT=now+(SND.lava?1500:700)+Math.random()*500;let best=null;
+  for(let y=S.y-2;y<=S.y+2;y++)for(let x=S.x-2;x<=S.x+2;x++)if(y>0&&isHaz(cell(x,y))){const d=Math.abs(x-S.x)+Math.abs(y-S.y);if(!best||d<best.d)best={d,dx:x-S.x,r:cell(x,y)==='R'}}
+  if(best)best.r?sfx.geiger(best.dx/2.5,best.d):sfx.bubble(best.dx/2.5,best.d)}
+ ambience();
+ if(now>=saveT){saveT=now+8000;save(false)}
+}
+function hud(){
+ if(!S)return;
+ $('hDepth').textContent=S.y;$('hCol').textContent=S.x+1;$('hCoins').textContent=S.coins;
+ $('hHp').style.width=(S.hp/mhp()*100)+'%';$('hTool').textContent=toolName(curTool());
+ $('bShop').hidden=S.y!==0;
+}
+
+/* ---------- drawing ---------- */
+function circ(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function draw(now){
+ requestAnimationFrame(draw);if(!S)return;
+ const r=zone.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+ const w=Math.round(r.width*dpr),hh=Math.round(r.height*dpr);
+ if(!w||!hh)return;
+ if(cv.width!==w||cv.height!==hh){cv.width=w;cv.height=hh}
+ const c=T().col,cs=w/W,rows=Math.ceil(hh/cs)+1,target=S.y-rows*.42;
+ camY=Math.abs(target-camY)>30?target:camY+(target-camY)*.2;
+ const sky=ctx.createLinearGradient(0,0,0,hh);sky.addColorStop(0,c.sky);sky.addColorStop(1,c.sky2);
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,hh);
+ const y0=Math.floor(camY);
+ for(let j=0;j<=rows;j++){const y=y0+j;if(y<1)continue;const py=(y-camY)*cs;
+  for(let x=0;x<W;x++)drawCell(x,y,x*cs,py,cs,c,now)}
+ // shop hut
+ const sy=(0-camY)*cs;
+ if(sy>-cs*2&&sy<hh){const hx=7*cs;ctx.fillStyle=c.wall;ctx.fillRect(hx+cs*.1,sy+cs*.2,cs*1.8,cs*.8);
+  ctx.fillStyle=c.roof;ctx.beginPath();ctx.moveTo(hx,sy+cs*.25);ctx.lineTo(hx+cs,sy-cs*.5);ctx.lineTo(hx+cs*2,sy+cs*.25);ctx.fill();
+  ctx.fillStyle='#1a1006';ctx.fillRect(hx+cs*.8,sy+cs*.5,cs*.4,cs*.5);
+  ctx.fillStyle='#fff3d6';ctx.font=`800 ${Math.round(cs*.22)}px Rubik,sans-serif`;ctx.textAlign='center';ctx.fillText('SHOP',hx+cs,sy+cs*.42)}
+ for(const e of enemies){const py=(e.y-camY)*cs;if(py<-cs||py>hh)continue;drawEnemy(e,e.x*cs,py,cs,c,now)}
+ const px=S.x*cs,py=(S.y-camY)*cs;
+ if(S.y>2){const g=ctx.createRadialGradient(px+cs/2,py+cs/2,cs*1.1,px+cs/2,py+cs/2,cs*4.6);g.addColorStop(0,`rgba(${c.dark},0)`);g.addColorStop(1,`rgba(${c.dark},.86)`);ctx.fillStyle=g;ctx.fillRect(0,0,w,hh)}
+ drawPlayer(px,py,cs,c);
+}
+function drawCell(x,y,px,py,cs,c,now){
+ const t=cell(x,y);
+ if(t==='.'){ctx.fillStyle=c.cave;ctx.fillRect(px,py,cs+1,cs+1);return}
+ if(t==='#'){ctx.fillStyle=c['#'];ctx.fillRect(px,py,cs+1,cs+1);return}
+ if(isHaz(t)){ctx.fillStyle=c[t];ctx.fillRect(px,py,cs+1,cs+1);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(px,py,cs,cs*.18);
+  const ph=(now/900+h(x,y,4))%1;circ(px+cs*(.25+.5*h(x,y,6)),py+cs*(.9-ph*.7),cs*.08*(1-ph)+1,'rgba(255,240,190,.7)');return}
+ const k=ORES[t]?baseKey(y):(t==='X'||t==='K')?baseKey(y):t;
+ ctx.fillStyle=c[k]||c.s;ctx.fillRect(px,py,cs+1,cs+1);
+ ctx.fillStyle='rgba(255,255,255,.09)';ctx.fillRect(px,py,cs,cs*.12);
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(px,py+cs*.86,cs,cs*.14);ctx.fillRect(px+cs*.9,py,cs*.1,cs);
+ if(y===1&&!((x+',1') in S.mods)){ctx.fillStyle=c.grass;ctx.fillRect(px,py,cs+1,cs*.16)}
+ if(ORES[t])for(let i=0;i<3;i++){const gx=px+cs*(.2+.6*h(x,y,10+i)),gy=py+cs*(.2+.55*h(x,y,20+i));circ(gx,gy,cs*.11,c[t]);circ(gx-cs*.03,gy-cs*.03,cs*.035,'rgba(255,255,255,.55)')}
+ if(t==='X'){ctx.fillStyle=c.X;ctx.fillRect(px+cs*.18,py+cs*.25,cs*.64,cs*.55);ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=cs*.05;ctx.strokeRect(px+cs*.18,py+cs*.25,cs*.64,cs*.55);ctx.beginPath();ctx.moveTo(px+cs*.18,py+cs*.42);ctx.lineTo(px+cs*.82,py+cs*.42);ctx.stroke()}
+ if(t==='K'){const g=ctx.createRadialGradient(px+cs/2,py+cs/2,1,px+cs/2,py+cs/2,cs*.7);g.addColorStop(0,'#fff6d0');g.addColorStop(1,c.K);ctx.fillStyle=g;ctx.fillRect(px,py,cs+1,cs+1)}
+ const d=dmg.get(x+','+y);
+ if(d!=null){const f=1-d/info(t,y).hp;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.lineWidth=Math.max(1,cs*.04);ctx.beginPath();
+  for(let i=0;i<1+f*4;i++){const a=h(x,y,30+i)*6.28;ctx.moveTo(px+cs/2,py+cs/2);ctx.lineTo(px+cs/2+Math.cos(a)*cs*.45*f+1,py+cs/2+Math.sin(a)*cs*.45*f)}ctx.stroke()}
+}
+function drawEnemy(e,px,py,cs,c,now){
+ const cx=px+cs/2,cy=py+cs/2;
+ if(e.k==='w'){for(let i=0;i<3;i++)circ(cx-cs*.25+i*cs*.25,cy+Math.sin(now/180+i)*cs*.07,cs*(.17-i*.02),c.e1);circ(cx-cs*.3,cy-cs*.05,cs*.04,'#000')}
+ else{const f=Math.sin(now/70)*cs*.18;ctx.fillStyle=c.e2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-cs*.42,cy-f);ctx.lineTo(cx-cs*.2,cy+cs*.12);ctx.moveTo(cx,cy);ctx.lineTo(cx+cs*.42,cy-f);ctx.lineTo(cx+cs*.2,cy+cs*.12);ctx.fill();circ(cx,cy,cs*.15,c.e2);circ(cx,cy-cs*.03,cs*.04,'#ff3d3d')}
+}
+function drawPlayer(px,py,cs,c){
+ const cx=px+cs/2;
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(cx,py+cs*.94,cs*.26,cs*.05,0,0,6.28);ctx.fill();
+ ctx.fillStyle=S.world==='alien'?'#3dd6c4':'#e8833a';ctx.fillRect(px+cs*.32,py+cs*.46,cs*.36,cs*.46);
+ circ(cx,py+cs*.34,cs*.15,'#f2c79b');
+ ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(cx,py+cs*.3,cs*.17,Math.PI,0);ctx.fill();
+ circ(cx+cs*.12,py+cs*.24,cs*.045,'#fffbe6');
+ ctx.strokeStyle='#d9d2c7';ctx.lineWidth=cs*.05;ctx.beginPath();
+ if(curTool()==='pick'){ctx.moveTo(px+cs*.68,py+cs*.75);ctx.lineTo(px+cs*.86,py+cs*.45);ctx.stroke();ctx.beginPath();ctx.moveTo(px+cs*.74,py+cs*.42);ctx.quadraticCurveTo(px+cs*.9,py+cs*.38,px+cs*.98,py+cs*.5);ctx.stroke()}
+ else{ctx.lineWidth=cs*.08;ctx.moveTo(px+cs*.62,py+cs*.62);ctx.lineTo(px+cs*.95,py+cs*.62);ctx.stroke()}
+}
+
+/* ---------- panels ---------- */
+const panels=['pStart','pShop','pMenu','pHelp'];
+function openPanel(id){paused=true;panels.forEach(p=>$(p).hidden=p!==id);const h2=$(id).querySelector('h2');if(h2)h2.focus()}
+function closePanels(){panels.forEach(p=>$(p).hidden=true);paused=false;hud();try{$('bD').focus()}catch(e){}}
+
+function tierRows(kind,arr,label){
+ const cur=S[kind],tw=totalWins();let s='';
+ for(let i=1;i<arr.length;i++){const it=arr[i];let st,ok=false;
+  if(i<=cur)st=i===cur?'Equipped':'Owned';
+  else if(it.w&&it.w!==S.world)st='Only sold on Planet Vorr';
+  else if((it.k||0)>tw)st=`Unlocks after ${it.k} trip${it.k>1?'s':''} to the core`;
+  else{st=`${it.c} coins`;ok=S.coins>=it.c;if(!ok)st+=`, need ${it.c-S.coins} more`}
+  s+=`<button id="b-${kind}-${i}" ${ok?'':'disabled'}><b>${label(i)}</b>. ${st}.</button>`}
+ return s;
+}
+const hard=t=>{const n=T().names;if(t>=(S.world==='alien'?7:4))return'everything';return t===1?`${n.d} and ${n.s}`:t===2?`up to ${n.h}`:t===3?`up to ${n.p}`:t===4?`up to ${n.m}`:t===5?`up to ${n.q}`:`up to ${n.j}`};
+function openShop(note){renderShop(note);openPanel('pShop')}
+function renderShop(note,focusId){
+ const t=T(),m=lootMult();let cnt=0;for(const k in S.inv)cnt+=S.inv[k];
+ const ore=Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`${S.inv[k]} ${nameOf(k)}`).join(', ')||'nothing yet';
+ const owned=S.weapons.length?S.weapons.map(wName).join(', '):'none';
+ $('shopIn').innerHTML=`
+ <h2 tabindex="-1">Shop</h2>
+ ${note?`<p class="note" id="shopNote"></p>`:''}
+ <p>You have <b>${S.coins} coins</b>. Carrying: ${ore}.</p>
+ <div class="row"><button id="b-go" class="pri">Start digging</button><button id="b-sell" ${cnt?'':'disabled'}>Sell all ore${cnt?` for ${oreValue()} coins`:''}</button></div>
+ <h3>${cap(t.tool)}s</h3><p>You have the ${t.tools[S.pick]}, mining speed ${PICKS[S.pick].p}.</p>
+ <div class="list">${tierRows('pick',PICKS,i=>`${t.tools[i]}, mining speed ${PICKS[i].p}, breaks ${hard(PICKS[i].t)}`)}</div>
+ <h3>Radar</h3><p>Level ${S.radar+1}: scans ${RADAR[S.radar].n} row${RADAR[S.radar].n>1?'s':''}.</p>
+ <div class="list">${tierRows('radar',RADAR,i=>`Radar level ${i+1}, scans ${RADAR[i].n} rows`)}</div>
+ <h3>Armor</h3><p>${t.armor[S.armor]}${S.armor?`, blocks ${Math.round(ARMOR[S.armor].r*100)}% of damage`:''}.</p>
+ <div class="list">${tierRows('armor',ARMOR,i=>`${t.armor[i]}, blocks ${Math.round(ARMOR[i].r*100)}% of damage`)}</div>
+ <h3>Fire resistance</h3><p>Level ${S.fire}${S.fire?`, ${Math.round(FIRE[S.fire].r*100)}% less ${hazName()} damage`:''}.</p>
+ <div class="list">${tierRows('fire',FIRE,i=>`Fire resistance level ${i}, ${Math.round(FIRE[i].r*100)}% less ${hazName()} damage`)}</div>
+ <h3>Max health</h3><p>Level ${S.health||0}: ${mhp()} health.</p>
+ <div class="list">${tierRows('health',HEALTH,i=>`Max health level ${i}, ${HEALTH[i].h} health`)}</div>
+ <h3>Weapons and health</h3><p>Your weapons: ${owned}. Find more in ${nameOf('X')}s underground.</p>
+ ${S.weapons.length?`<p>Choose which weapons to carry. Switch tool only cycles through the ones you carry.</p><div class="list">${S.weapons.map(w=>{const c=!(S.stowed||[]).includes(w);return`<button id="b-carry-${w}"><b>${wName(w)}</b>: ${c?'carrying. Tap to leave it at the shop':'left at the shop. Tap to carry it'}.</button>`}).join('')}</div><p></p>`:''}
+ <div class="list">
+  <button id="b-pistol" ${!S.weapons.includes('pistol')&&S.coins>=PISTOL?'':'disabled'}><b>${wName('pistol')}</b>, starter weapon. ${S.weapons.includes('pistol')?'Owned':PISTOL+' coins'}.</button>
+  <button id="b-pack" ${S.packs<5&&S.coins>=PACK?'':'disabled'}><b>Health pack</b>, heals 100. You have ${S.packs} of 5. ${S.packs>=5?'Full':PACK+' coins'}.</button>
+ </div>
+ <div class="row"><button id="b-go2" class="pri">Start digging</button></div>`;
+ if(note)$('shopNote').textContent=note;
+ const f=focusId&&$(focusId);
+ if(f&&!f.disabled)f.focus();else if(focusId)$('shopIn').querySelector('h2').focus();
+}
+$('shopIn').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
+ if(id==='b-go'||id==='b-go2'){closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
+ let msg='';
+ if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
+ else if(id==='b-sell'){const v=oreValue();S.coins+=v;S.inv={};sfx.coin(60);msg=`Sold your ore for ${v} coins.`}
+ else if(id==='b-pistol'){S.coins-=PISTOL;S.weapons.unshift('pistol');S.tool=0;sfx.buy();msg=`Bought the ${wName('pistol')}. Use Switch tool to hold it.`}
+ else if(id==='b-pack'){S.coins-=PACK;S.packs++;sfx.buy();msg=`Bought a health pack. You have ${S.packs}.`}
+ else{const[,kind,i]=id.split('-');const arr={pick:PICKS,radar:RADAR,armor:ARMOR,fire:FIRE,health:HEALTH}[kind],n=+i;
+  if(S.coins<arr[n].c)return;S.coins-=arr[n].c;S[kind]=n;if(kind==='health')S.hp=mhp();sfx.buy();
+  msg='Bought '+(kind==='pick'?`the ${T().tools[n]}`:kind==='radar'?`radar level ${n+1}`:kind==='armor'?T().armor[n]:kind==='health'?`max health level ${n}, ${HEALTH[n].h} health`:`fire resistance level ${n}`)+'.'}
+ save();renderShop(msg,id);say(msg+` ${S.coins} coins left.`);hud();
+});
+
+function renderMenu(){
+ const canTravel=S.wins.earth>=5,other=S.world==='earth'?'alien':'earth';
+ $('menuIn').innerHTML=`
+ <h2 tabindex="-1">Menu</h2>
+ <p>${T().planet}. Trips to the core here: ${trips()}. Total trips: ${totalWins()}. Deepest this trip: ${S.deep}. ${cdb?'Your progress saves to your Claude account.':'Your progress is saved on this device only.'}</p>
+ <div class="list">
+  <button id="m-resume" class="pri">Resume</button>
+  <button id="m-surface">Return to the surface, free</button>
+  <button id="m-weapons">Your weapons, ${S.weapons.length}</button>
+  ${canTravel?`<button id="m-travel">Travel to ${THEMES[other].planet}. The world there starts fresh.</button>`:`<button disabled>New planet unlocks after 5 trips to Earth's core. ${5-S.wins.earth} to go.</button>`}
+  <button id="m-voice">Voice: ${S.voice==='sr'?'screen reader':'built-in fast voice'}. Tap to switch.</button>
+  <button id="m-volup">Sound louder</button>
+  <button id="m-voldn">Sound quieter</button>
+  <button id="m-help">How to play</button>
+ </div>`;
+}
+function renderWeapons(){
+ const mult=1+.2*trips(),held=curTool();
+ const rows=S.weapons.map(id=>{const w=WEAP[id],note={pistol:'Starter weapon from the shop.',shotgun:'Hardest close-range hit, slow to fire again.',rifle:'Longest reach.',flamer:'Fires very fast at short range.',cannon:'Huge damage, slow to fire again.'}[id];
+  return `<li><b>${wName(id)}</b>${id===held?', in your hands':(S.stowed||[]).includes(id)?', left at the shop':''}. ${Math.round(w.d*mult*10)/10} damage, reaches ${w.g} blocks, fires every ${(w.cd/1000).toFixed(2)} seconds. ${note}</li>`}).join('');
+ $('menuIn').innerHTML=`<h2 tabindex="-1">Your weapons</h2>${S.weapons.length?`<p>You have discovered ${S.weapons.length} of ${Object.keys(WEAP).length} weapons. More appear here as you find them. When a creature is right next to you and you are holding your ${T().tool}, the game switches to your strongest one and fires.</p><ul>${rows}</ul>`:`<p>You haven't collected any weapons yet. Buy the ${wName('pistol')} at the shop, or find weapons in ${nameOf('X')}s underground.</p>`}<div class="row"><button id="m-back" class="pri">Back to menu</button></div>`;
+}
+function openMenu(){if(!S)return;resetArm=false;renderMenu();openPanel('pMenu')}
+$('menuIn').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
+ if(id==='m-resume'){closePanels();say(`Column ${S.x+1}, depth ${S.y}.`);return}
+ if(id==='m-weapons'){renderWeapons();$('menuIn').querySelector('h2').focus();return}
+ if(id==='m-back'){renderMenu();$('m-weapons').focus();return}
+ if(id==='m-surface'){toSurface();save();openShop('Back at the surface with full health.');return}
+ if(id==='m-travel'){S.world=S.world==='earth'?'alien':'earth';S.seed=newSeed();S.mods={};enemies=[];spawnedTo=0;S.deep=0;toSurface();save();
+  openShop(S.world==='alien'?`Welcome to ${T().planet}. Your pickaxe is now the ${T().tools[S.pick]}. It works the same way. Listen for burrowers and drones, and watch out for plasma.`:'Welcome back to Earth.');return}
+ if(id==='m-voice'){S.voice=S.voice==='sr'?'tts':'sr';save();renderMenu();$('m-voice').focus();say(S.voice==='sr'?'Using your screen reader.':'Using the built-in fast voice.');return}
+ if(id==='m-volup'||id==='m-voldn'){S.vol=Math.max(0,Math.min(1.5,S.vol+(id==='m-volup'?.15:-.15)));if(master)master.gain.value=S.vol;sfx.chime();save();say(`Sound ${Math.round(S.vol*100)} percent.`);return}
+ if(id==='m-help'){openPanel('pHelp');return}
+
+});
+
+/* ---------- input ---------- */
+let p0=null;
+zone.addEventListener('pointerdown',e=>{p0={x:e.clientX,y:e.clientY,t:performance.now()};try{zone.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+zone.addEventListener('pointerup',e=>{
+ if(!p0)return;const dx=e.clientX-p0.x,dy=e.clientY-p0.y,dt=performance.now()-p0.t;p0=null;
+ const ax=Math.abs(dx),ay=Math.abs(dy);
+ if(Math.max(ax,ay)<24){dt>550?status():radar();return}
+ ax>ay?act(Math.sign(dx),0):act(0,Math.sign(dy));
+});
+zone.addEventListener('pointercancel',()=>{p0=null});
+const B={bTool:switchTool,bRadar:radar,bStatus:status,bHeal:heal,
+ bShop:()=>{if(S&&S.y===0&&!paused){audio();openShop()}},bMenu:()=>{if($('pStart').hidden)openMenu()}};
+for(const k in B)$(k).addEventListener('click',()=>B[k]());
+const HOLD={bU:[0,-1],bD:[0,1],bL:[-1,0],bR:[1,0]};let holdT=0,holdI=0,lastPD=0;
+function stopHold(){clearTimeout(holdT);clearInterval(holdI);holdT=holdI=0}
+for(const id in HOLD){const el=$(id),d=HOLD[id];
+ el.addEventListener('pointerdown',e=>{lastPD=performance.now();stopHold();act(...d);
+  holdT=setTimeout(()=>{holdI=setInterval(()=>{if(paused){stopHold();return}act(...d)},80)},250);
+  try{el.setPointerCapture(e.pointerId)}catch(_){}});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,stopHold));
+ el.addEventListener('click',()=>{if(performance.now()-lastPD<800)return;act(...d)});
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+window.addEventListener('blur',stopHold);document.addEventListener('visibilitychange',stopHold);
+let lastKey=0;
+document.addEventListener('keydown',e=>{
+ if(!S)return;
+ if(e.key==='Escape'){e.preventDefault();if(!$('pMenu').hidden||!$('pHelp').hidden||!$('pShop').hidden){if($('pStart').hidden){closePanels();say(`Column ${S.x+1}, depth ${S.y}.`)}}else if($('pStart').hidden)openMenu();return}
+ if(paused)return;
+ const k=e.key.toLowerCase(),map={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]};
+ if(map[k]){e.preventDefault();const now=performance.now();if(now-lastKey<110)return;lastKey=now;act(...map[k]);return}
+ if(e.target.tagName==='BUTTON'&&(k===' '||k==='enter'))return;
+ if(k===' '||k==='t'){e.preventDefault();switchTool()}
+ else if(k==='r')radar();else if(k==='i'||k==='q')status();else if(k==='h')heal();
+ else if(k==='e'&&S.y===0)openShop();
+});
+$('play').addEventListener('click',()=>{audio();closePanels();say(S.y===0?`Surface, column ${S.x+1}, depth 0. Swipe down to dig. The shop is open to you here.`:`Column ${S.x+1}, depth ${S.y}. Health ${S.hp}.`)});
+$('help1').addEventListener('click',()=>openPanel('pHelp'));
+let resetT=0;
+$('newGame').addEventListener('click',()=>{const b=$('newGame');
+ if(!resetArm){resetArm=true;b.textContent='Are you sure? Tap again to erase all progress';clearTimeout(resetT);resetT=setTimeout(()=>{resetArm=false;b.textContent='Start a brand new game'},8000);return}
+ resetArm=false;clearTimeout(resetT);const v=S.voice,vol=S.vol,cl=S.claimed;S=fresh();S.voice=v;S.vol=vol;S.claimed=cl;enemies=[];spawnedTo=0;dmg.clear();spawnAhead();save();hud();b.textContent='Start a brand new game';setPlay();say('New game started. Press Play.')});
+$('helpBack').addEventListener('click',()=>{if(!$('pStart').dataset.seen){openPanel('pStart')}else openMenu()});
+
+/* ---------- save / boot ---------- */
+let cdb=null,uid=null,cBusy=false,cPend=false,lastCloud=0,cloudTried=false;
+function packDug(){const b=new Uint8Array(Math.ceil((3000+1)*W/8));for(const k in S.mods){const p=k.split(',');const i=(+p[1])*W+(+p[0]);if(i>=0&&i<b.length*8)b[i>>3]|=1<<(i&7)}let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)}
+function unpackDug(str){const s=atob(str),m={};for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(!c)continue;for(let j=0;j<8;j++)if(c&(1<<j)){const n=i*8+j;m[(n%W)+','+Math.floor(n/W)]='.'}}return m}
+function cloudSave(force){
+ if(!cdb||!uid||!S)return;const now=Date.now();
+ if(!force&&now-lastCloud<30000)return;
+ if(cBusy){cPend=true;return}
+ cBusy=true;lastCloud=now;const o=Object.assign({},S);delete o.mods;
+ cdb.doc(`data/users/${uid}/save`).set({t:S.t||now,state:JSON.stringify(o),dug:packDug()}).catch(e=>{if(e&&(e.code==='invalid_argument'||e.code==='permission_denied'||e.code==='not_granted'))cdb=null}).finally(()=>{cBusy=false;if(cPend){cPend=false;cloudSave(true)}});
+}
+function save(force=true){if(!S)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave(force)}
+function applyState(st){S=Object.assign(fresh(),st||{});S.wins=Object.assign({earth:0,alien:0},S.wins||{});enemies=[];dmg.clear();spawnedTo=Math.max(0,S.y-12);spawnAhead();camY=S.y-4;hud();setPlay()}
+function setPlay(){if($('pStart').hidden)return;const b=$('play');b.disabled=false;b.textContent=(S.y>0||S.coins||totalWins()||S.weapons.length)?`Continue, depth ${S.y}, ${S.coins} coins`:'Play'}
+async function cloudInit(){
+ try{const c=window.claude;if(!c||!c.use)return;
+  const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  const snap=await db.doc(`data/users/${id}/save`).get();
+  if(snap.exists&&$('pStart').hidden&&(snap.data().t||0)>(S.t||0))return;
+  cdb=db;uid=id;
+  if(snap.exists){const d=snap.data();
+   if((d.t||0)>(S.t||0)&&!$('pStart').hidden){const st=JSON.parse(d.state);st.mods=d.dug?unpackDug(d.dug):{};applyState(st);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+   else if((S.t||0)>(d.t||0))cloudSave(true)}
+  else if(!(snap.metadata&&snap.metadata.fromCache))cloudSave(true);
+  await gifts(db);
+ }catch(e){}
+ finally{cloudTried=true;if(!$('pStart').hidden)setPlay()}
+}
+async function gifts(db){
+ try{const g=await db.doc('gifts/inbox').get();if(!g.exists)return;
+  const list=(g.data().list||[]),claimed=S.claimed||[],got=[];
+  for(const it of list){if(!it||!it.id||claimed.includes(it.id))continue;
+   if(it.coins){S.coins+=+it.coins||0;got.push(`${it.coins} coins`)}
+   if(it.pick!=null&&+it.pick>S.pick&&PICKS[+it.pick]){S.pick=+it.pick;got.push(`the ${T().tools[S.pick]}`)}
+   if(it.radar!=null&&+it.radar>S.radar&&RADAR[+it.radar]){S.radar=+it.radar;got.push(`radar level ${S.radar+1}`)}
+   if(it.armor!=null&&+it.armor>S.armor&&ARMOR[+it.armor]){S.armor=+it.armor;got.push(T().armor[S.armor])}
+   if(it.fire!=null&&+it.fire>S.fire&&FIRE[+it.fire]){S.fire=+it.fire;got.push(`fire resistance level ${S.fire}`)}
+   for(const w of (it.weapons||[]))if(WEAP[w]&&!S.weapons.includes(w)){S.weapons.push(w);got.push(`the ${wName(w)}`)}
+   if(it.packs){const n=Math.min(5-S.packs,+it.packs||0);if(n>0){S.packs+=n;got.push(`${n} health pack${n>1?'s':''}`)}}
+   claimed.push(it.id)}
+  S.claimed=claimed;
+  if(got.length){const m=`Gift received: ${got.join(', ')}.`;const n=$('giftNote');n.textContent=m;n.hidden=false;save();hud();setPlay();say(m)}
+  else if(claimed.length)save();
+ }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&$('pStart').hidden)save()});
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+function start(data){
+ const got=[data,load()].filter(x=>x&&x.seed!=null).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+ applyState(got);
+ openPanel('pStart');
+ $('play').disabled=true;$('play').textContent='Loading your save';
+ setTimeout(()=>{if(!cloudTried&&!$('pStart').hidden)setPlay()},6000);
+ cloudInit();
+ $('helpBack').onclick=null;
+ requestAnimationFrame(draw);setInterval(tick,100);
+ window.claude?.hot?.snapshot?.(()=>S);
+}
+$('pStart').dataset.seen='';
+$('play').addEventListener('click',()=>{$('pStart').dataset.seen='1'});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+
+</body></html>
