@@ -35,6 +35,9 @@ button:disabled{opacity:.45;cursor:default}
 .list{display:grid;gap:8px}
 .list button{text-align:left;font-weight:400}
 .list button b{font-weight:600}
+.panel label{display:block;margin:14px 0 6px;font-weight:600}
+.panel input{width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.panel input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .row button{flex:1 1 160px}
 .note{background:#2c1f15;border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px}
@@ -77,10 +80,31 @@ button:disabled{opacity:.45;cursor:default}
     <p>Dig 2,000 layers down to the core. Sell your ore at the surface shop, buy better pickaxes, and listen for worms, bats and bubbling lava.</p>
     <p class="note">On iPhone with VoiceOver: turn the rotor to Direct Touch, then swipe on the game area. Swipe down to dig down, left and right to dig sideways, up to climb. Tap for radar, touch and hold for status. The buttons under the game do the same things.</p>
     <p class="note" id="giftNote" hidden></p>
-    <div class="row"><button id="play" class="pri">Play</button><button id="help1">How to play</button><button id="newGame">Start a brand new game</button></div>
+    <div class="row"><button id="play" class="pri">Play</button><button id="acctBtn" hidden>Account</button><button id="help1">How to play</button><button id="newGame">Start a brand new game</button></div>
   </div>
 </section>
 
+<section id="pAcct" class="panel" hidden>
+  <div class="in">
+    <h2 tabindex="-1">Account</h2>
+    <p>Sign in to save your progress to your account, so it loads on any phone or computer.</p>
+    <p id="acctStatus" class="note" role="status"></p>
+    <div id="acctForm">
+      <label for="acctUser">Username</label>
+      <input id="acctUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <label for="acctPass">Password</label>
+      <input id="acctPass" type="password" autocomplete="current-password">
+      <div class="row"><button id="acctSignIn" class="pri">Sign in</button><button id="acctCreate">Create account</button></div>
+      <div class="row"><button id="acctGoogle">Sign in with Google</button></div>
+    </div>
+    <div id="acctChoice" hidden>
+      <p id="acctChoiceText"></p>
+      <div class="row"><button id="useCloud" class="pri">Use my account save</button><button id="useLocal">Use this device's save</button></div>
+    </div>
+    <div id="acctSigned" hidden><div class="row"><button id="acctSignOut">Sign out</button></div></div>
+    <div class="row"><button id="acctBack">Back</button></div>
+  </div>
+</section>
 <section id="pShop" class="panel" hidden><div class="in" id="shopIn"></div></section>
 <section id="pMenu" class="panel" hidden><div class="in" id="menuIn"></div></section>
 
@@ -541,7 +565,7 @@ function drawPlayer(px,py,cs,c){
 }
 
 /* ---------- panels ---------- */
-const panels=['pStart','pShop','pMenu','pHelp'];
+const panels=['pStart','pShop','pMenu','pHelp','pAcct'];
 function openPanel(id){paused=true;panels.forEach(p=>$(p).hidden=p!==id);const h2=$(id).querySelector('h2');if(h2)h2.focus()}
 function closePanels(){panels.forEach(p=>$(p).hidden=true);paused=false;hud();try{$('bD').focus()}catch(e){}}
 
@@ -605,7 +629,7 @@ function renderMenu(){
  const canTravel=S.wins.earth>=5,other=S.world==='earth'?'alien':'earth';
  $('menuIn').innerHTML=`
  <h2 tabindex="-1">Menu</h2>
- <p>${T().planet}. Trips to the core here: ${trips()}. Total trips: ${totalWins()}. Deepest this trip: ${S.deep}. ${cdb?'Your progress saves to your Claude account.':'Your progress is saved on this device only.'}</p>
+ <p>${T().planet}. Trips to the core here: ${trips()}. Total trips: ${totalWins()}. Deepest this trip: ${S.deep}. ${onGH?(cdb&&fbUser?`Your progress saves to your account, ${acctName(fbUser)}.`:'Your progress is saved on this device only. Sign in from the start screen to save across devices.'):(cdb?'Your progress saves to your Claude account.':'Your progress is saved on this device only.')}</p>
  <div class="list">
   <button id="m-resume" class="pri">Resume</button>
   <button id="m-surface">Return to the surface, free</button>
@@ -665,6 +689,7 @@ window.addEventListener('blur',stopHold);document.addEventListener('visibilitych
 let lastKey=0;
 document.addEventListener('keydown',e=>{
  if(!S)return;
+ if(e.key==='Escape'&&!$('pAcct').hidden){e.preventDefault();openPanel('pStart');return}
  if(e.key==='Escape'){e.preventDefault();if(!$('pMenu').hidden||!$('pHelp').hidden||!$('pShop').hidden){if($('pStart').hidden){closePanels();say(`Column ${S.x+1}, depth ${S.y}.`)}}else if($('pStart').hidden)openMenu();return}
  if(paused)return;
  const k=e.key.toLowerCase(),map={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]};
@@ -730,13 +755,84 @@ async function gifts(db){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&$('pStart').hidden)save()});
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+/* ---------- accounts on the GitHub version (Firebase) ---------- */
+const onGH=/github\.io$/i.test(location.hostname);
+const FBCFG={apiKey:"AIzaSyB-z492Utw8gGGfU6UC-OdGk0Qe2lbUMXg",authDomain:"echo-to-the-core.firebaseapp.com",projectId:"echo-to-the-core",storageBucket:"echo-to-the-core.firebasestorage.app",messagingSenderId:"572546325407",appId:"1:572546325407:web:186d06c137c32e17a57baa"};
+const EMAIL_END='@players.echo-to-the-core.game';
+let fbAuth=null,fbStore=null,fbUser=null,pendingCloud=null;
+const acctName=u=>u?(u.email&&u.email.endsWith(EMAIL_END)?u.email.slice(0,-EMAIL_END.length):(u.displayName||u.email||'player')):'';
+function acctMsg(m){$('acctStatus').textContent=m;say(m)}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const hasProgress=()=>S.coins>0||S.pick>0||S.radar>0||S.armor>0||S.y>0||S.weapons.length>0||totalWins()>0||S.packs>0;
+function summary(st){const w=st.wins||{};return `${st.coins||0} coins, ${THEMES.earth.tools[st.pick||0]}, ${(w.earth||0)+(w.alien||0)} trips to the core, depth ${st.y||0}`}
+function acctUI(){
+ if(!onGH)return;
+ const name=acctName(fbUser);
+ $('acctBtn').hidden=false;
+ $('acctBtn').textContent=fbUser?`Account: signed in as ${name}`:'Account: sign in to save across devices';
+ $('acctForm').hidden=!!fbUser;$('acctSigned').hidden=!fbUser||!!pendingCloud;$('acctChoice').hidden=!pendingCloud;
+ if(!$('acctStatus').textContent||fbUser)$('acctStatus').textContent=fbUser?(pendingCloud?`Signed in as ${name}. Choose which save to keep.`:`Signed in as ${name}. Your progress saves to your account.`):'Not signed in. Your progress is saved on this device only.';
+}
+function authErr(e){const c=(e&&e.code)||'';
+ if(/email-already-in-use/.test(c))return'That username is already taken. Try another one, or sign in.';
+ if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return'Wrong username or password.';
+ if(/weak-password/.test(c))return'The password needs at least 6 characters.';
+ if(/too-many-requests/.test(c))return'Too many tries. Wait a minute and try again.';
+ if(/network/.test(c))return'No internet connection. Try again.';
+ if(/popup-closed|cancelled-popup/.test(c))return'Google sign-in was closed before it finished.';
+ if(/unauthorized-domain/.test(c))return'This website is not allowed to sign in yet.';
+ return'Sign-in did not work: '+(c||'unknown error')+'.'}
+function readUser(){const u=$('acctUser').value.trim(),p=$('acctPass').value;
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(u)){acctMsg('Usernames are 3 to 20 letters, numbers or underscores, with no spaces.');return null}
+ if(p.length<6){acctMsg('The password needs at least 6 characters.');return null}
+ return{email:u.toLowerCase()+EMAIL_END,pass:p}}
+function useCloudState(d){const st=JSON.parse(d.state);st.mods=d.dug?unpackDug(d.dug):{};applyState(st);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+async function fbSignedIn(u){
+ const ref=fbStore.collection('saves').doc(u.uid);
+ const adapter={doc:()=>({get:()=>ref.get(),set:d=>ref.set(d)})};
+ let snap;try{snap=await ref.get()}catch(e){acctMsg('Signed in, but the save database could not be reached. Your progress is saved on this device for now.');acctUI();return}
+ const atStart=!$('pStart').hidden||!$('pAcct').hidden;
+ if(snap.exists){const d=snap.data();
+  if((d.t||0)===(S.t||0)){cdb=adapter;uid=u.uid}
+  else if(!hasProgress()&&atStart){useCloudState(d);cdb=adapter;uid=u.uid;acctMsg(`Signed in as ${acctName(u)}. Loaded your account save: ${summary(S)}.`)}
+  else if(atStart){pendingCloud={d,adapter,uid:u.uid};const cs=JSON.parse(d.state);
+   $('acctChoiceText').textContent=`Your account save has ${summary(cs)}. This device's save has ${summary(S)}. Which one do you want to keep? The other one will be replaced.`;
+   acctMsg(`Signed in as ${acctName(u)}. Choose which save to keep.`)}
+  else if((S.t||0)>(d.t||0)){cdb=adapter;uid=u.uid;cloudSave(true)}
+ }else{cdb=adapter;uid=u.uid;cloudSave(true);if(atStart&&!$('pAcct').hidden)acctMsg(`Signed in as ${acctName(u)}. Your progress now saves to your account.`)}
+ acctUI();if(!$('pStart').hidden)setPlay();
+}
+async function fbInit(){
+ $('acctBtn').hidden=false;acctUI();
+ const base='https://www.gstatic.com/firebasejs/10.12.2/';
+ try{await loadScript(base+'firebase-app-compat.js');await loadScript(base+'firebase-auth-compat.js');await loadScript(base+'firebase-firestore-compat.js')}
+ catch(e){cloudTried=true;setPlay();$('acctStatus').textContent='The account service could not be reached. Your progress is saved on this device.';return}
+ firebase.initializeApp(FBCFG);fbAuth=firebase.auth();fbStore=firebase.firestore();
+ fbAuth.getRedirectResult().catch(e=>acctMsg(authErr(e)));
+ let first=true;
+ fbAuth.onAuthStateChanged(async u=>{
+  fbUser=u;cdb=null;uid=null;pendingCloud=null;
+  if(u)await fbSignedIn(u);else acctUI();
+  if(first){first=false;cloudTried=true;setPlay()}
+ });
+}
+$('acctBtn').addEventListener('click',()=>{audio();acctUI();openPanel('pAcct')});
+$('acctBack').addEventListener('click',()=>{openPanel('pStart');setPlay()});
+$('acctSignIn').addEventListener('click',async()=>{if(!fbAuth){acctMsg('Still connecting. Try again in a moment.');return}const c=readUser();if(!c)return;acctMsg('Signing in…');try{await fbAuth.signInWithEmailAndPassword(c.email,c.pass);$('acctPass').value=''}catch(e){acctMsg(authErr(e))}});
+$('acctCreate').addEventListener('click',async()=>{if(!fbAuth){acctMsg('Still connecting. Try again in a moment.');return}const c=readUser();if(!c)return;acctMsg('Creating your account…');try{await fbAuth.createUserWithEmailAndPassword(c.email,c.pass);$('acctPass').value=''}catch(e){acctMsg(authErr(e))}});
+$('acctGoogle').addEventListener('click',async()=>{if(!fbAuth){acctMsg('Still connecting. Try again in a moment.');return}const pr=new firebase.auth.GoogleAuthProvider();acctMsg('Opening Google sign-in…');
+ try{await fbAuth.signInWithPopup(pr)}catch(e){if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(e.code||'')){try{await fbAuth.signInWithRedirect(pr)}catch(e2){acctMsg(authErr(e2))}}else acctMsg(authErr(e))}});
+$('acctSignOut').addEventListener('click',async()=>{save();cdb=null;uid=null;try{await fbAuth.signOut()}catch(e){}$('acctStatus').textContent='';acctMsg('Signed out. This device keeps its own copy of your progress.');acctUI()});
+$('useCloud').addEventListener('click',()=>{const p=pendingCloud;if(!p)return;useCloudState(p.d);cdb=p.adapter;uid=p.uid;pendingCloud=null;acctMsg(`Loaded your account save: ${summary(S)}.`);acctUI();setPlay()});
+$('useLocal').addEventListener('click',()=>{const p=pendingCloud;if(!p)return;cdb=p.adapter;uid=p.uid;pendingCloud=null;save();acctMsg(`Kept this device's save and saved it to your account: ${summary(S)}.`);acctUI()});
+
 function start(data){
  const got=[data,load()].filter(x=>x&&x.seed!=null).sort((a,b)=>(b.t||0)-(a.t||0))[0];
  applyState(got);
  openPanel('pStart');
  $('play').disabled=true;$('play').textContent='Loading your save';
  setTimeout(()=>{if(!cloudTried&&!$('pStart').hidden)setPlay()},6000);
- cloudInit();
+ onGH?fbInit():cloudInit();
  $('helpBack').onclick=null;
  requestAnimationFrame(draw);setInterval(tick,100);
  window.claude?.hot?.snapshot?.(()=>S);
