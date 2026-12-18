@@ -338,16 +338,23 @@ function act(dx,dy){
   return}
  dig(nx,ny,t,dx,dy);
 }
-function dig(x,y,t,dx,dy){
+function dig(x,y,t,dx,dy,pw,chain=0,carry=''){
  const inf=info(t,y),pk=PICKS[S.pick];
- if(pk.t<inf.t){sfx.thunk(dx);const need=PICKS.findIndex(p=>p.t>=inf.t);say(`${cap(nameOf(ORES[t]?baseKey(y):t))} is too hard. You need the ${T().tools[need]} or better. The menu can take you back to the surface.`);return}
- const k=x+','+y;let hp=dmg.has(k)?dmg.get(k):inf.hp;hp-=pk.p;sfx.hit(t,dx*.6);
- if(hp>0){dmg.set(k,hp);return}
+ if(pk.t<inf.t){sfx.thunk(dx);const need=PICKS.findIndex(p=>p.t>=inf.t);say(`${carry}${cap(nameOf(ORES[t]?baseKey(y):t))} is too hard. You need the ${T().tools[need]} or better. The menu can take you back to the surface.`);return}
+ if(pw==null)pw=pk.p;
+ const k=x+','+y;let hp=dmg.has(k)?dmg.get(k):inf.hp;hp-=pw;if(!chain)sfx.hit(t,dx*.6);
+ if(hp>0){dmg.set(k,hp);if(carry)say(carry.trim());return}
+ const left=-hp;
  dmg.delete(k);S.mods[k]='.';sfx.brk(dx*.6,t);
- let m='';
- if(ORES[t]){S.inv[t]=(S.inv[t]||0)+1;sfx.coin(ORES[t].v);m=cap(nameOf(t))+'. '}
- else if(t==='X')m=crate(y)+' ';
+ let m=carry;
+ if(ORES[t]){S.inv[t]=(S.inv[t]||0)+1;sfx.coin(ORES[t].v);m+=cap(nameOf(t))+'. '}
+ else if(t==='X')m+=crate(y)+' ';
  move(x,y,dy,m);
+ /* leftover power keeps digging the next block in the same direction */
+ if(left>0&&chain<10&&S.x===x&&S.y===y){
+  const nx=x+dx,ny=y+dy,nt=cell(nx,ny);
+  if(nx>=0&&nx<W&&ny>0&&ny<=core()&&isSolid(nt)&&!enemyAt(nx,ny)&&pk.t>=info(nt,ny).t)dig(nx,ny,nt,dx,dy,left,chain+1,m.replace(/(Fell \d+\. )?Depth \d+\.|Column \d+\.|Surface, by the shop\./g,'').replace(/\s+/g,' ').trimStart());
+ }
 }
 function move(x,y,dy,pre=''){
  S.x=x;S.y=y;if(dy===0)sfx.step();
