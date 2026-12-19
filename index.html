@@ -484,8 +484,8 @@ function boom(big){play('cannon',{v:1,rate:big?.45:.6});play('break',{v:1,rate:b
 function afterBlast(m){const f=dropDown();if(f)m+=` Fell ${f}. Depth ${S.y}.`;if(S.y>S.deep)S.deep=S.y;spawnAhead();hud();save(false);say(m)}
 function useTNT(n){
  const big=n===9,key=big?'stnt':'tnt',nm=big?'Super TNT':'TNT';S[key]--;boom(big);
- /* centred on you; the world edges, the surface and the core act like walls: the blast keeps its full size and slides back inside */
- const half=(n-1)/2,x0=Math.max(0,Math.min(W-n,S.x-half)),x1=x0+n-1,y0=Math.max(1,Math.min(core()-n,S.y-half)),y1=y0+n-1;
+ /* centred on you side to side; from one row above you downward; the world edges, the surface and the core act like walls: the blast keeps its full size and slides back inside */
+ const half=(n-1)/2,x0=Math.max(0,Math.min(W-n,S.x-half)),x1=x0+n-1,y0=Math.max(1,Math.min(core()-n,S.y-1)),y1=y0+n-1;
  let m=`${nm}! ${blastBlocks(x0,x1,y0,y1,true)}`,k=0,c=0;
  for(const e of enemies.slice())if(e.x>=x0&&e.x<=x1&&e.y>=y0&&e.y<=y1){e.hp-=40*(1+.2*trips());if(e.hp<=0){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}}
  if(k){S.coins+=c;m+=` ${k} creature${k>1?'s':''} defeated, plus ${c} coins.`}
