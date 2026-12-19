@@ -400,7 +400,7 @@ function dig(x,y,t,dx,dy,pw,chain=0,carry=''){
 function move(x,y,dy,pre=''){
  S.x=x;S.y=y;if(dy===0)sfx.step();
  if(S.y>=core()){win();return}
- const fell=settle();
+ const fell=settle(dy<0);
  let m=pre;
  if(fell>0)m+=`Fell ${fell}. Depth ${S.y}.`;
  else if(dy!==0)m+=S.y===0?'Surface, by the shop.':`Depth ${S.y}.`;
@@ -411,12 +411,15 @@ function move(x,y,dy,pre=''){
  if(S.y>S.deep){if(Math.floor(S.y/100)>Math.floor(S.deep/100)){m+=` Passed depth ${Math.floor(S.y/100)*100}.`;sfx.chime()}S.deep=S.y}
  say(m);spawnAhead();hud();
 }
-function settle(){
+/* gravity: you drop straight down through open space with no fall damage.
+   Walls beside you only hold you while climbing up, so you can still climb out of a shaft.
+   You land on top of lava or rad sludge instead of falling into it. */
+function settle(climbing){
  if(S.y===0)return 0;let f=0;
  while(S.y<core()-1){
   if(isHaz(cell(S.x,S.y)))break;
   const b=cell(S.x,S.y+1);
-  if(isSolid(b)||b==='#'||clinging()||enemyAt(S.x,S.y+1))break;
+  if(isSolid(b)||b==='#'||isHaz(b)||(climbing&&clinging())||enemyAt(S.x,S.y+1))break;
   S.y++;f++;
  }
  if(f)sfx.fall(f);return f;
