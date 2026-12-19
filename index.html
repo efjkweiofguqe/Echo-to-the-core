@@ -197,7 +197,7 @@ const PISTOL=100,PACK=120,MAXHP=100;
 /* usable items */
 const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
  {k:'tnt',n:'TNT',max:25,c:700,d:'blows up a 4 by 4 area below you, collects the ore and hurts creatures in it'},
- {k:'abio',n:'Anti-Biomatter Blast',max:3,c:6500,trips:4,d:'instantly wipes out every creature in a 10 by 12 area around you, leaving the rock alone'},
+ {k:'abio',n:'Anti-Biomatter Blast',max:3,c:5000,trips:4,d:'instantly wipes out every creature in a 10 by 12 area around you, leaving the rock alone'},
  {k:'amat',n:'Antimatter Blast',max:3,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
 const itemCount=k=>k==='pack'?S.packs:(S[k]||0);
 const itemName=k=>(ITEMS.find(i=>i.k===k)||ITEMS[0]).n;
