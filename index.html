@@ -678,7 +678,8 @@ function tierRows(kind,arr,label){
  return s;
 }
 const hard=t=>{const n=T().names;if(t>=(S.world==='alien'?7:4))return'everything';return t===1?`${n.d} and ${n.s}`:t===2?`up to ${n.h}`:t===3?`up to ${n.p}`:t===4?`up to ${n.m}`:t===5?`up to ${n.q}`:`up to ${n.j}`};
-function openShop(note){renderShop(note);openPanel('pShop')}
+let refreshArm=false;
+function openShop(note){refreshArm=false;renderShop(note);openPanel('pShop')}
 function renderShop(note,focusId){
  const t=T(),m=lootMult();let cnt=0;for(const k in S.inv)cnt+=S.inv[k];
  const ore=Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`${S.inv[k]} ${nameOf(k)}`).join(', ')||'nothing yet';
@@ -706,6 +707,8 @@ function renderShop(note,focusId){
   ${ITEMS.filter(it=>it.k!=='pack').map(it=>{const n=itemCount(it.k),lock=it.w&&it.w!==S.world?`Only sold on ${THEMES[it.w].planet}`:(it.trips&&totalWins()<it.trips)?`Unlocks after ${it.trips} trips to the core`:'';const ok=!lock&&n<it.max&&S.coins>=it.c;return`<button id="b-item-${it.k}" ${ok?'':'disabled'}><b>${it.n}</b>, ${it.d}. You have ${n} of ${it.max}. ${lock||(n>=it.max?'Full':it.c+' coins')}.</button>`}).join('')}
   <button id="b-pack" ${S.packs<5&&S.coins>=PACK?'':'disabled'}><b>Health pack</b>, heals 100. You have ${S.packs} of 5. ${S.packs>=5?'Full':PACK+' coins'}.</button>
  </div>
+ <h3>Refresh world</h3><p>Builds a brand new world on ${T().planet} with fresh ore and caves. All your tunnels are deleted. You keep your coins, ore, upgrades, weapons and items, and this does not count as a trip to the core.</p>
+ ${refreshArm?`<p class="note">Are you sure? Every tunnel you have dug on ${T().planet} will be gone. This cannot be undone.</p><div class="row"><button id="b-refresh-yes" class="pri">Yes, refresh world</button><button id="b-refresh-no">Cancel</button></div>`:`<div class="row"><button id="b-refresh">Refresh world</button></div>`}
  <div class="row"><button id="b-go2" class="pri">Start digging</button></div>`;
  if(note)$('shopNote').textContent=note;
  const f=focusId&&$(focusId);
@@ -713,7 +716,10 @@ function renderShop(note,focusId){
 }
 $('shopIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
- if(id==='b-go'||id==='b-go2'){closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
+ if(id==='b-refresh'){refreshArm=true;renderShop(null,'b-refresh-no');say('Are you sure? Every tunnel you have dug will be gone. This cannot be undone. Choose Yes, refresh world, or Cancel.');return}
+ if(id==='b-refresh-no'){refreshArm=false;renderShop('World kept as it is.','b-refresh');say('World kept as it is.');return}
+ if(id==='b-refresh-yes'){refreshArm=false;S.seed=newSeed();S.mods={};enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();save(true);const m='The world has been refreshed. Fresh ore and caves are waiting below.';renderShop(m,'b-go');say(m);hud();return}
+ if(id==='b-go'||id==='b-go2'){refreshArm=false;closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
  let msg='';
  if(id.startsWith('b-upg-')){openUpg(id.slice(6));return}
  if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
