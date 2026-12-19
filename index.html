@@ -170,7 +170,7 @@ const THEMES={
   col:{sky:'#2b0f45',sky2:'#6b2f8f',cave:'#0d0a1a','#':'#020106',d:'#6a4a8c',s:'#3e4d70',h:'#2f5f6b',p:'#2a2450',m:'#4a1d5e',q:'#1d4a5a',j:'#3a1d6a',z:'#140a2a',K:'#3dffd2',L:'#b6ff3b',R:'#e6ff00',X:'#3dd6c4',c:'#f2f7a1',u:'#4fa3ff',i:'#c7d1ff',v:'#ffffff',g:'#ffb84d',r:'#ff3d9a',D:'#9b7bff',E:'#5dffb0',F:'#e8b04a',grass:'#3dffd2',roof:'#3dd6c4',wall:'#3e4d70',dark:'8,0,20',e1:'#7dff8a',e2:'#9aa7c7'}}
 };
 const BASE={d:{hp:2,t:1},s:{hp:4,t:1},h:{hp:7,t:2},p:{hp:11,t:3},m:{hp:16,t:4},q:{hp:22,t:5},j:{hp:28,t:6},z:{hp:34,t:7},K:{hp:5,t:1},X:{hp:3,t:1}};
-const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1600,p:.032},g:{v:50,a:800,b:1999,p:.026},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1500,b:1999,p:.015},E:{v:240,a:1700,b:1999,p:.012},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1}};
+const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1400,p:.032},g:{v:50,a:800,b:1999,p:.026},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1500,b:1999,p:.015},E:{v:240,a:1700,b:1999,p:.012},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1}};
 const PICKS=[{p:1,t:1,c:0},{p:2,t:1,c:150},{p:3,t:2,c:600},{p:5,t:3,c:2000},{p:8,t:4,c:6000},{p:13,t:4,c:15000,k:1},{p:20,t:4,c:22000,k:3},{p:30,t:4,c:45000,w:'earth'},{p:32,t:5,c:12000,w:'alien'},{p:40,t:6,c:20000,w:'alien'},{p:50,t:7,c:30000,w:'alien'}];
 const RADAR=[{n:1,c:0},{n:2,c:300},{n:3,c:1200},{n:5,c:4000,k:1},{n:8,c:12000,k:3},{n:12,c:25000,k:4}];
 const ARMOR=[{r:0,c:0},{r:.1,c:400},{r:.2,c:1500},{r:.35,c:5000,k:1},{r:.5,c:14000,k:2},{r:.65,c:25000}];
@@ -244,7 +244,7 @@ function rollCell(x,y){
  if(yn>100&&h(x,y,1)<Math.min(.03,.004+yn*.000015))return(S.world==='alien'&&y>=1800)?'R':'L';
  if(y>15&&h(x,y,2)<.0025)return'X';
  const r=h(x,y,3);let acc=0;
- for(const k of'FEDrgvuic'){const o=ORES[k];if(o.w&&o.w!==S.world)continue;const yy=o.raw?y:yn;if(yy>=o.a&&yy<=o.b){acc+=(o.p+((k==='v'||k==='g')&&yn>1000&&yn<=1300?.02:0))*(yn>=1500?1.4:1)*(k==='D'?VD:k==='r'?VR:1);if(r<acc)return k}}
+ for(const k of'FEDrgvuic'){const o=ORES[k];if(o.w&&o.w!==S.world)continue;const yy=o.raw?y:yn;if(yy>=o.a&&yy<=o.b){acc+=(o.p+((k==='v'||k==='g')&&yn>1000&&yn<=1300?.02:0)+(k==='r'&&yn>1400&&yn<=1600?.032:0))*(yn>=1500?1.4:1)*(k==='D'?VD:k==='r'?VR:1);if(r<acc)return k}}
  return baseAt(x,y);
 }
 function cell(x,y){if(x<0||x>=W||y>core())return'#';if(y<=0)return'.';const k=x+','+y;return k in S.mods?S.mods[k]:gen(x,y)}
