@@ -179,7 +179,7 @@ const HEALTH=[{h:100,c:0},{h:130,c:250},{h:160,c:500},{h:190,c:750},{h:220,c:100
 const mhp=()=>(HEALTH[S.health||0]||HEALTH[0]).h;
 const WEAP={pistol:{n:['Pistol','Ion Pistol'],d:4,g:5,cd:450},shotgun:{n:['Shotgun','Scatter Blaster'],d:10,g:2,cd:900},rifle:{n:['Hunting Rifle','Rail Rifle'],d:7,g:8,cd:700},flamer:{n:['Flamethrower','Plasma Torch'],d:4,g:3,cd:220},cannon:{n:['Plasma Cannon','Void Cannon'],d:18,g:6,cd:1100},
  /* alien weapons: rare finds in Vorr's caches; each starts where its Earth cousin ends fully upgraded */
- laser:{n:['Impulse Laser Rifle','Impulse Laser Rifle'],d:14,g:9,cd:350,alien:1},gamma:{n:['Gamma Spreader','Gamma Spreader'],d:15,g:4,cd:700,alien:1},nova:{n:['Nova Cannon','Nova Cannon'],d:27,g:8,cd:900,alien:1}};
+ laser:{n:['Impulse Laser Rifle','Impulse Laser Rifle'],d:21,g:9,cd:350,alien:1},gamma:{n:['Gamma Spreader','Gamma Spreader'],d:22.5,g:4,cd:700,alien:1},nova:{n:['Nova Cannon','Nova Cannon'],d:40.5,g:8,cd:900,alien:1}};
 const ALIEN_W=['laser','gamma','nova'];
 /* weapon upgrades: range, damage and firing rate, bought one level at a time; prices start at 1,000 and rise 50% per level */
 const UMAX=5,uCost=l=>Math.round(1000*Math.pow(1.5,l));
@@ -549,7 +549,7 @@ function radar(){
 }
 
 /* ---------- enemies ---------- */
-function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='w'?7:4)*d,dm:(k==='w'?9:6)*d,iv:(k==='w'?1500:850)/Math.min(1.8,Math.sqrt(diff()))*(k==='b'&&S.world==='alien'?1.5:1),nx:0,at:0,snd:0})}
+function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='w'?7:4)*d*(S.world==='alien'?1.5:1),dm:(k==='w'?9:6)*d,iv:(k==='w'?1500:850)/Math.min(1.8,Math.sqrt(diff()))*(k==='b'&&S.world==='alien'?1.5:1),nx:0,at:0,snd:0})}
 function spawnAhead(){
  while(spawnedTo<S.y+12&&spawnedTo<core()-1){
   const y=++spawnedTo;if(y<10)continue;
