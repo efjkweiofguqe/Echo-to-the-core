@@ -197,6 +197,7 @@ const PISTOL=100,PACK=120,MAXHP=100;
 /* usable items */
 const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
  {k:'tnt',n:'TNT',max:25,c:700,d:'blows up a 4 by 4 area below you, collects the ore and hurts creatures in it'},
+ {k:'stnt',n:'Super TNT',max:20,c:1400,d:'blows up an 8 by 8 area below you, collects the ore and hurts creatures in it'},
  {k:'abio',n:'Anti-Biomatter Blast',max:3,c:5000,trips:4,d:'instantly wipes out every creature in a 10 by 12 area around you, leaving the rock alone'},
  {k:'amat',n:'Antimatter Blast',max:3,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
 const itemCount=k=>k==='pack'?S.packs:(S[k]||0);
@@ -215,7 +216,7 @@ const totalWins=()=>S.wins.earth+S.wins.alien;
 const diff=()=>(S.world==='alien'?1.5:1)*(1+.35*trips());
 const lootMult=()=>(S.world==='alien'?1.5:1)*(1+.25*trips());
 const newSeed=()=>(Math.random()*2147483647)|0;
-const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],wr:{},up:{},tnt:0,abio:0,amat:0,usel:'pack',tool:0,packs:0,wins:{earth:0,alien:0},world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
+const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],wr:{},up:{},tnt:0,stnt:0,abio:0,amat:0,usel:'pack',tool:0,packs:0,wins:{earth:0,alien:0},world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
 
 /* ---------- world ---------- */
 function h(a,b,c){let n=(S.seed|0)^Math.imul(a+1000,374761393)^Math.imul(b+7,668265263)^Math.imul(c+3,1442695041);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;n=Math.imul(n,2246822519);n^=n>>>13;return (n>>>0)/4294967296}
@@ -458,7 +459,8 @@ function useItem(){
  let k=S.usel||'pack';
  if(itemCount(k)<=0){say(ITEMS.some(i=>itemCount(i.k)>0)?`No ${itemName(k)} left. Use Switch usable to pick another item.`:'You have no usable items. Buy health packs, TNT and more at the shop.');return}
  if(k==='pack')return heal();
- if(k==='tnt')return useTNT();
+ if(k==='tnt')return useTNT(4);
+ if(k==='stnt')return useTNT(8);
  if(k==='abio')return useAbio();
  if(k==='amat')return useAmat();
 }
@@ -477,13 +479,14 @@ function blastBlocks(x0,x1,y0,y1){
 function dropDown(){let f=0;while(S.y<core()-1&&cell(S.x,S.y+1)==='.'&&!enemyAt(S.x,S.y+1)){S.y++;f++}if(f)sfx.fall(f);return f}
 function boom(big){play('cannon',{v:1,rate:big?.45:.6});play('break',{v:1,rate:big?.5:.7});nz(big?1.4:.9,{f:400,to:50,v:.9})}
 function afterBlast(m){const f=dropDown();if(f)m+=` Fell ${f}. Depth ${S.y}.`;if(S.y>S.deep)S.deep=S.y;spawnAhead();hud();save(false);say(m)}
-function useTNT(){
- S.tnt--;boom(false);
- const x0=Math.max(0,Math.min(W-4,S.x-1)),y0=S.y+1,y1=S.y+4;
- let m=`TNT! ${blastBlocks(x0,x0+3,y0,y1)}`,k=0,c=0;
- for(const e of enemies.slice())if(e.x>=x0&&e.x<=x0+3&&e.y>=y0&&e.y<=y1){e.hp-=40*(1+.2*trips());if(e.hp<=0){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}}
+function useTNT(n){
+ const key=n===8?'stnt':'tnt',nm=n===8?'Super TNT':'TNT';S[key]--;boom(n===8);
+ /* the world edges act like walls: the blast keeps its full width and slides back inside */
+ const x0=Math.max(0,Math.min(W-n,S.x-(n===8?3:1))),x1=x0+n-1,y0=S.y+1,y1=S.y+n;
+ let m=`${nm}! ${blastBlocks(x0,x1,y0,y1)}`,k=0,c=0;
+ for(const e of enemies.slice())if(e.x>=x0&&e.x<=x1&&e.y>=y0&&e.y<=y1){e.hp-=40*(1+.2*trips());if(e.hp<=0){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}}
  if(k){S.coins+=c;m+=` ${k} creature${k>1?'s':''} defeated, plus ${c} coins.`}
- m+=` ${S.tnt} TNT left.`;afterBlast(m);
+ m+=` ${S[key]} ${nm} left.`;afterBlast(m);
 }
 function useAbio(){
  S.abio--;play('radar',{v:1,rate:.5});tone(1200,1.2,{type:'sawtooth',to:60,v:.25});
