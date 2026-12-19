@@ -537,8 +537,9 @@ function spawnAhead(){
   const dm=S.world==='alien'?1.5:1;
   const open=[];for(let i=0;i<W;i++)if(cell(i,y)==='.'&&!enemyAt(i,y))open.push(i);
   const floor=open.filter(i=>isSolid(cell(i,y+1)));
-  if(floor.length&&Math.random()<(.03+y/2000*.09)*dm*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
-  if(open.length&&Math.random()<.18*dm)addEnemy('b',open[Math.floor(Math.random()*open.length)],y);
+  const near=()=>enemies.filter(e=>Math.abs(e.y-y)<15).length;
+  if(floor.length&&near()<3&&Math.random()<(.03+y/2000*.09)*dm*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
+  if(open.length&&near()<3&&Math.random()<.18*dm)addEnemy('b',open[Math.floor(Math.random()*open.length)],y);
  }
  if(enemies.length>45)enemies=enemies.filter(e=>Math.abs(e.y-S.y)<30);
 }
