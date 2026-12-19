@@ -508,7 +508,7 @@ function radar(){
  }
  const rk=z=>z.y===S.y?0:z.y<S.y?1:z.y-S.y+1;
  const dg=z=>z.p<2?0:1;
- f.sort((a,b)=>dg(a)-dg(b)||(dg(a)===0?(a.d-b.d||a.p-b.p):(rk(a)-rk(b)||b.v-a.v||a.d-b.d)));
+ f.sort((a,b)=>dg(a)-dg(b)||(dg(a)===0?(a.p-b.p||a.d-b.d):(rk(a)-rk(b)||b.v-a.v||a.d-b.d)));
  const rows=n===1?`depth ${S.y}`:`depths ${S.y} to ${Math.min(core(),S.y+n-1)}`;
  if(!f.length){say(`Radar: nothing on ${rows}.`);return}
  say(`Radar. ${f.map(z=>z.s).join('. ')}.`);
