@@ -539,7 +539,7 @@ function radar(){
 }
 
 /* ---------- enemies ---------- */
-function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='w'?7:4)*d,dm:(k==='w'?9:6)*d,iv:(k==='w'?1500:850)/Math.min(1.8,Math.sqrt(diff())),nx:0,at:0,snd:0})}
+function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='w'?7:4)*d,dm:(k==='w'?9:6)*d,iv:(k==='w'?1500:850)/Math.min(1.8,Math.sqrt(diff()))*(k==='b'&&S.world==='alien'?1.5:1),nx:0,at:0,snd:0})}
 function spawnAhead(){
  while(spawnedTo<S.y+12&&spawnedTo<core()-1){
   const y=++spawnedTo;if(y<10)continue;
@@ -594,7 +594,7 @@ function tick(){
   if(now>=e.snd&&dist<=6){e.snd=now+1300+Math.random()*600;sfx.enemy(e.k,(e.x-S.x)/4,dist)}
   if(dist===1){if(now>=e.at){e.at=now+(S.world==='earth'?3500:2500);hurt(e.dm*(1-ARMOR[S.armor].r),`${cap(T().enemy[e.k])} attacks from ${dirFrom(e)}`);if(paused)return}continue}
   if(now<e.nx)continue;e.nx=now+e.iv;
-  if(dist<=7&&S.y>0)stepEnemy(e,dx,dy);
+  if(dist<=(S.world==='alien'?4:7)&&S.y>0)stepEnemy(e,dx,dy);
  }
  if(S.y>0&&isHaz(cell(S.x,S.y))&&now>=lavaT){lavaT=now+1000;const rad=cell(S.x,S.y)==='R';rad?sfx.geiger(0,0):sfx.sizzle();hurt(20*(1-FIRE[S.fire].r)*(1+S.y/2000),rad?'Radiation burns':'Burning');if(paused)return}
  if(now>=bubT){bubT=now+(SND.lava?1500:700)+Math.random()*500;let best=null;
