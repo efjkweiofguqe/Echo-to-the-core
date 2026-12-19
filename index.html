@@ -678,7 +678,8 @@ function closePanels(){panels.forEach(p=>$(p).hidden=true);paused=false;hud();tr
 
 function tierRows(kind,arr,label){
  const cur=S[kind],tw=totalWins();let s='';
- for(let i=1;i<arr.length;i++){const it=arr[i];let st,ok=false;
+ /* Vorr's shop starts at Laser Drill Mark 5: everyone arrives with at least the Diamond Pickaxe */
+ for(let i=(kind==='pick'&&S.world==='alien')?4:1;i<arr.length;i++){const it=arr[i];let st,ok=false;
   if(i<=cur)st=i===cur?'Equipped':'Owned';
   else if(it.w&&it.w!==S.world)st=`Only sold on ${THEMES[it.w].planet}`;
   else if((it.k||0)>tw)st=`Unlocks after ${it.k} trip${it.k>1?'s':''} to the core`;
