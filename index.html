@@ -439,9 +439,10 @@ function hitEnemy(e,d,pre=''){
 }
 function crate(y){
  const r=Math.random(),cn=cap(nameOf('X'));
- if(r<.12&&S.packs<5){S.packs++;sfx.heal();return`${cn}: a health pack! You have ${S.packs}.`}
  const pool=['shotgun','rifle','flamer'].concat(y>1000?['cannon']:[]).filter(w=>!S.weapons.includes(w));
- if(r<.55&&pool.length){const w=pool[Math.floor(Math.random()*pool.length)];S.weapons.push(w);sfx.chime();return`${cn}: you found a ${wName(w)}! Use Switch tool to hold it.`}
+ /* 12% chance of a weapon you don't own yet; otherwise 12% chance of a health pack; otherwise coins */
+ if(r<.12&&pool.length){const w=pool[Math.floor(Math.random()*pool.length)];S.weapons.push(w);sfx.chime();return`${cn}: you found a ${wName(w)}! Use Switch tool to hold it.`}
+ if(r>=.12&&r<.24&&S.packs<5){S.packs++;sfx.heal();return`${cn}: a health pack! You have ${S.packs}.`}
  const c=Math.round((15+y/8)*lootMult());S.coins+=c;return`${cn}: ${c} coins.`;
 }
 function switchTool(){
