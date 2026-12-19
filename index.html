@@ -198,7 +198,7 @@ const PISTOL=100,PACK=120,MAXHP=100;
 const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
  {k:'tnt',n:'TNT',max:25,c:700,d:'blows up a 5 by 5 area around you, clears any lava, plasma or rad sludge in it, collects the ore and hurts creatures in it'},
  {k:'stnt',n:'Super TNT',max:20,c:1400,d:'blows up a 9 by 9 area around you, clears any lava, plasma or rad sludge in it, collects the ore and hurts creatures in it'},
- {k:'abio',n:'Anti-Biomatter Blast',max:7,c:5000,trips:4,d:'instantly wipes out every creature in a 10 by 12 area around you, leaving the rock alone'},
+ {k:'abio',n:'Anti-Biomatter Blast',max:7,c:5000,trips:4,d:'instantly wipes out every creature in a 10 by 16 area around you, from 6 rows above to 9 rows below, leaving the rock alone'},
  {k:'amat',n:'Antimatter Blast',max:7,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
 const itemCount=k=>k==='pack'?S.packs:(S[k]||0);
 const itemName=k=>(ITEMS.find(i=>i.k===k)||ITEMS[0]).n;
@@ -494,7 +494,7 @@ function useTNT(n){
 function useAbio(){
  S.abio--;play('radar',{v:1,rate:.5});tone(1200,1.2,{type:'sawtooth',to:60,v:.25});
  let k=0,c=0;
- for(const e of enemies.slice())if(e.y>=S.y-4&&e.y<=S.y+7){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
+ for(const e of enemies.slice())if(e.y>=S.y-6&&e.y<=S.y+9){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
  S.coins+=c;hud();save(false);
  say(`Anti-Biomatter Blast! ${k?`${k} creature${k>1?'s':''} wiped out, plus ${c} coins.`:'No creatures were in range.'} ${S.abio} left.`);
 }
