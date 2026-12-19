@@ -157,20 +157,20 @@ const cv=$('cv'),ctx=cv.getContext('2d'),zone=$('zone'),live=$('live'),logEl=$('
 
 const THEMES={
  earth:{planet:'Earth',tool:'pickaxe',
-  names:{'.':'open space','#':'world edge',d:'dirt',s:'stone',h:'hard rock',p:'deep rock',m:'magma rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the core',L:'lava',R:'rad sludge',X:'supply crate',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite'},
+  names:{'.':'open space','#':'world edge',d:'dirt',s:'stone',h:'hard rock',p:'deep rock',m:'magma rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the core',L:'lava',R:'rad sludge',X:'supply crate',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite'},
   enemy:{w:'worm',b:'bat'},
   tools:['Rusty Pickaxe','Copper Pickaxe','Iron Pickaxe','Steel Pickaxe','Diamond Pickaxe','Core-forged Pickaxe','Starbreaker Pickaxe','Enchanted Emerald Pickaxe','Titan Pickaxe','Neutron Pickaxe','Singularity Pickaxe'],
   armor:['No armor','Leather Armor','Chain Armor','Plate Armor','Core Armor','Quantum Armor'],
   col:{sky:'#79b8d6',sky2:'#cfe7ee',cave:'#1a120d','#':'#050302',d:'#7a4e2d',s:'#6f6a66',h:'#524b56',p:'#3b3242',m:'#5c2a1c',q:'#3a2a22',j:'#2a2230',z:'#15121c',K:'#ffb02e',L:'#ff5a1f',R:'#d8ff00',X:'#a87532',c:'#141414',u:'#e07b39',i:'#dcc6b0',v:'#eef4f7',g:'#ffd23f',r:'#e0245e',D:'#7ff0ff',E:'#2ee66b',grass:'#5fae3e',roof:'#b8402e',wall:'#8a5a34',dark:'0,0,0',e1:'#e58fa0',e2:'#2b2230'}},
  alien:{planet:'Planet Vorr',tool:'laser drill',
-  names:{'.':'open space','#':'world edge',d:'dust',s:'shale',h:'crystal rock',p:'void rock',m:'star rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the alien core',L:'plasma',R:'rad sludge',X:'alien cache',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite'},
+  names:{'.':'open space','#':'world edge',d:'dust',s:'shale',h:'crystal rock',p:'void rock',m:'star rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the alien core',L:'plasma',R:'rad sludge',X:'alien cache',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite'},
   enemy:{w:'burrower',b:'drone'},
   tools:['Laser Drill Mark 1','Laser Drill Mark 2','Laser Drill Mark 3','Laser Drill Mark 4','Laser Drill Mark 5','Laser Drill Mark 6','Laser Drill Mark 7','Emerald Laser Drill','Laser Drill Mark 8','Laser Drill Mark 9','Laser Drill Mark 10'],
   armor:['No suit','Flex Suit','Alloy Suit','Plasma Suit','Void Suit','Quantum Armor'],
-  col:{sky:'#2b0f45',sky2:'#6b2f8f',cave:'#0d0a1a','#':'#020106',d:'#6a4a8c',s:'#3e4d70',h:'#2f5f6b',p:'#2a2450',m:'#4a1d5e',q:'#1d4a5a',j:'#3a1d6a',z:'#140a2a',K:'#3dffd2',L:'#b6ff3b',R:'#e6ff00',X:'#3dd6c4',c:'#f2f7a1',u:'#4fa3ff',i:'#c7d1ff',v:'#ffffff',g:'#ffb84d',r:'#ff3d9a',D:'#9b7bff',E:'#5dffb0',F:'#e8b04a',grass:'#3dffd2',roof:'#3dd6c4',wall:'#3e4d70',dark:'8,0,20',e1:'#7dff8a',e2:'#9aa7c7'}}
+  col:{sky:'#2b0f45',sky2:'#6b2f8f',cave:'#0d0a1a','#':'#020106',d:'#6a4a8c',s:'#3e4d70',h:'#2f5f6b',p:'#2a2450',m:'#4a1d5e',q:'#1d4a5a',j:'#3a1d6a',z:'#140a2a',K:'#3dffd2',L:'#b6ff3b',R:'#e6ff00',X:'#3dd6c4',c:'#f2f7a1',u:'#4fa3ff',i:'#c7d1ff',v:'#ffffff',g:'#ffb84d',r:'#ff3d9a',D:'#9b7bff',E:'#5dffb0',F:'#e8b04a',N:'#ff7af0',grass:'#3dffd2',roof:'#3dd6c4',wall:'#3e4d70',dark:'8,0,20',e1:'#7dff8a',e2:'#9aa7c7'}}
 };
 const BASE={d:{hp:2,t:1},s:{hp:4,t:1},h:{hp:7,t:2},p:{hp:11,t:3},m:{hp:16,t:4},q:{hp:22,t:5},j:{hp:28,t:6},z:{hp:34,t:7},K:{hp:5,t:1},X:{hp:3,t:1}};
-const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1400,p:.032},g:{v:50,a:800,b:1999,p:.026},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1500,b:1999,p:.015},E:{v:240,a:1700,b:1999,p:.012},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1}};
+const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1400,p:.032},g:{v:50,a:800,b:1999,p:.026},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1500,b:1999,p:.015},E:{v:240,a:1700,b:1999,p:.012},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1},N:{v:500,a:2750,b:2999,p:.009,w:'alien',raw:1}};
 const PICKS=[{p:1,t:1,c:0},{p:2,t:1,c:150},{p:3,t:2,c:600},{p:5,t:3,c:2000},{p:8,t:4,c:6000},{p:13,t:4,c:15000,k:1},{p:20,t:4,c:22000,k:3},{p:30,t:4,c:45000,w:'earth'},{p:32,t:5,c:12000,w:'alien'},{p:40,t:6,c:20000,w:'alien'},{p:50,t:7,c:30000,w:'alien'}];
 const RADAR=[{n:1,c:0},{n:2,c:300},{n:3,c:1200},{n:5,c:4000,k:1},{n:8,c:12000,k:3},{n:12,c:25000,k:4}];
 const ARMOR=[{r:0,c:0},{r:.1,c:400},{r:.2,c:1500},{r:.35,c:5000,k:1},{r:.5,c:14000,k:2},{r:.65,c:25000}];
@@ -231,7 +231,7 @@ const genCache=new Map();let genKey='';
 function gen(x,y){const key=S.seed+'|'+S.world;if(key!==genKey){genCache.clear();genKey=key}const ck=x+','+y;let v=genCache.get(ck);if(v===undefined){v=gen0(x,y);genCache.set(ck,v)}return v}
 function gen0(x,y){
  const b=rollCell(x,y);
- if(b==='.'||b==='L'||b==='R'||b==='X'||b==='K'||b==='D'||b==='E'||b==='F')return b;
+ if(b==='.'||b==='L'||b==='R'||b==='X'||b==='K'||b==='D'||b==='E'||b==='F'||b==='N')return b;
  for(let i=0;i<8;i++){const cx=x-D8[i][0],cy=y-D8[i][1];if(cy>0&&inVein(cx,cy,i,71,D8,1,3)&&rollCell(cx,cy)==='D')return'D'}
  if(b==='r')return b;
  for(let i=0;i<8;i++){const cx=x-D8[i][0],cy=y-D8[i][1];if(cy>0&&inVein(cx,cy,i,81,D8,5,4)&&rollCell(cx,cy)==='r')return'r'}
@@ -244,7 +244,7 @@ function rollCell(x,y){
  if(yn>100&&h(x,y,1)<Math.min(.03,.004+yn*.000015))return(S.world==='alien'&&y>=1800)?'R':'L';
  if(y>15&&h(x,y,2)<.0025)return'X';
  const r=h(x,y,3);let acc=0;
- for(const k of'FEDrgvuic'){const o=ORES[k];if(o.w&&o.w!==S.world)continue;const yy=o.raw?y:yn;if(yy>=o.a&&yy<=o.b){acc+=(o.p+((k==='v'||k==='g')&&yn>1000&&yn<=1300?.02:0)+(k==='r'&&yn>1400&&yn<=1600?.032:0))*(yn>=1500?1.4:1)*(k==='D'?VD:k==='r'?VR:1);if(r<acc)return k}}
+ for(const k of'NFEDrgvuic'){const o=ORES[k];if(o.w&&o.w!==S.world)continue;const yy=o.raw?y:yn;if(yy>=o.a&&yy<=o.b){acc+=(o.p+((k==='v'||k==='g')&&yn>1000&&yn<=1300?.02:0)+(k==='r'&&yn>1400&&yn<=1600?.032:0))*(yn>=1500?1.4:1)*(k==='D'?VD:k==='r'?VR:1);if(r<acc)return k}}
  return baseAt(x,y);
 }
 function cell(x,y){if(x<0||x>=W||y>core())return'#';if(y<=0)return'.';const k=x+','+y;return k in S.mods?S.mods[k]:gen(x,y)}
