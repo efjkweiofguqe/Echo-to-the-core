@@ -468,16 +468,16 @@ function useItem(){
  if(k==='amat')return useAmat();
 }
 const killCoins=e=>Math.round((e.k==='w'?8:6)*lootMult()*(1+e.y/400));
-function blastBlocks(x0,x1,y0,y1){
- let n=0;const got={};let extra='';
+function blastBlocks(x0,x1,y0,y1,all){
+ let n=0,hz=0;const got={};let extra='';
  for(let y=Math.max(1,y0);y<=y1&&y<core();y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){
-  const t=cell(x,y);if(!isSolid(t)||t==='K')continue;
+  const t=cell(x,y);if(all&&isHaz(t)){S.mods[x+','+y]='.';hz++;continue}if(!isSolid(t)||t==='K')continue;
   if(ORES[t]){S.inv[t]=(S.inv[t]||0)+1;got[t]=(got[t]||0)+1}
   else if(t==='X')extra+=' '+crate(y);
   const k=x+','+y;S.mods[k]='.';dmg.delete(k);n++;
  }
  const ores=Object.keys(got).map(k=>`${got[k]} ${nameOf(k)}`).join(', ');
- return `${n} blocks destroyed.${ores?` Collected ${ores}.`:''}${extra}`;
+ return `${n} blocks destroyed.${hz?` ${hz} pools of ${hazName()} wiped out.`:''}${ores?` Collected ${ores}.`:''}${extra}`;
 }
 function dropDown(){let f=0;while(S.y<core()-1&&cell(S.x,S.y+1)==='.'&&!enemyAt(S.x,S.y+1)){S.y++;f++}if(f)sfx.fall(f);return f}
 function boom(big){play('cannon',{v:1,rate:big?.45:.6});play('break',{v:1,rate:big?.5:.7});nz(big?1.4:.9,{f:400,to:50,v:.9})}
@@ -500,7 +500,10 @@ function useAbio(){
 }
 function useAmat(){
  S.amat--;boom(true);tone(80,1.5,{type:'sawtooth',to:30,v:.3});
- afterBlast(`Antimatter Blast! ${blastBlocks(0,W-1,S.y+1,S.y+12)} ${S.amat} left.`);
+ let k=0,c=0;
+ for(const e of enemies.slice())if(e.y>S.y&&e.y<=S.y+12){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
+ S.coins+=c;
+ afterBlast(`Antimatter Blast! ${blastBlocks(0,W-1,S.y+1,S.y+12,true)}${k?` ${k} creature${k>1?'s':''} destroyed, plus ${c} coins.`:''} ${S.amat} left.`);
 }
 function heal(){
  if(!S||paused)return;audio();
