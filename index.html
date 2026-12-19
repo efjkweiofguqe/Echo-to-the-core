@@ -45,6 +45,7 @@ button:disabled{opacity:.45;cursor:default}
 .note{background:#2c1f15;border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px}
 .panel p,.panel li{max-width:65ch;color:#eadcc8}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+#sellPick summary{min-height:48px;padding:12px;margin-top:10px;font-size:17px;border:2px solid currentColor;border-radius:10px;cursor:pointer}#sellPick fieldset{border:0;padding:0;margin:8px 0}#sellPick legend{font-weight:600;margin-bottom:6px}#sellPick .chk{display:flex;flex-direction:row;gap:12px;align-items:center;margin:0;min-height:52px;padding:6px 4px;font-size:17px}#sellPick .chk input{width:30px;height:30px;flex:none;margin:0}
 </style>
 
 <div id="app">
@@ -588,12 +589,13 @@ function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='
 function spawnAhead(){
  while(spawnedTo<S.y+12&&spawnedTo<core()-1){
   const y=++spawnedTo;if(y<10)continue;
-  const dm=offEarth()?1.5:1;
+  /* Earth: up to 3 creatures in any 15 rows. Vorr and Cryon: up to 2, and never within 6 rows of another, so they can't gang up */
+  const off=offEarth(),cap=off?2:3;
   const open=[];for(let i=0;i<W;i++)if(cell(i,y)==='.'&&!enemyAt(i,y))open.push(i);
   const floor=open.filter(i=>isSolid(cell(i,y+1)));
-  const near=()=>enemies.filter(e=>Math.abs(e.y-y)<15).length;
-  if(floor.length&&near()<3&&Math.random()<(.03+y/2000*.09)*dm*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
-  if(open.length&&near()<3&&Math.random()<.18*dm)addEnemy('b',open[Math.floor(Math.random()*open.length)],y);
+  const near=()=>enemies.filter(e=>Math.abs(e.y-y)<15).length<cap&&!(off&&enemies.some(e=>Math.abs(e.y-y)<6));
+  if(floor.length&&near()&&Math.random()<(.03+nd(y)/2000*.09)*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
+  if(open.length&&near()&&Math.random()<.18)addEnemy('b',open[Math.floor(Math.random()*open.length)],y);
  }
  if(enemies.length>45)enemies=enemies.filter(e=>Math.abs(e.y-S.y)<30);
 }
@@ -737,7 +739,8 @@ function tierRows(kind,arr,label){
  return s;
 }
 const hard=t=>{const n=T().names;if(t>=({earth:4,alien:7,ice:11})[S.world])return'everything';return t===1?`${n.d} and ${n.s}`:t===2?`up to ${n.h}`:t===3?`up to ${n.p}`:t===4?`up to ${n.m}`:t===5?`up to ${n.q}`:t===6?`up to ${n.j}`:t===8?`up to ${n.a}`:t===9?`up to ${n.b}`:t===10?`up to ${n.e}`:`up to ${n.z}`};
-let refreshArm=false;
+let refreshArm=false,sellOpen=false;
+document.addEventListener('toggle',e=>{if(e.target.id==='sellPick')sellOpen=e.target.open},true);
 function openShop(note){refreshArm=false;renderShop(note);openPanel('pShop')}
 function renderShop(note,focusId){
  const t=T(),m=lootMult();let cnt=0;for(const k in S.inv)cnt+=S.inv[k];
@@ -747,7 +750,8 @@ function renderShop(note,focusId){
  <h2 tabindex="-1">Shop</h2>
  ${note?`<p class="note" id="shopNote"></p>`:''}
  <p>You have <b>${S.coins} coins</b>. Carrying: ${ore}.</p>
- <div class="row"><button id="b-go" class="pri">Start digging</button><button id="b-sell" ${cnt?'':'disabled'}>Sell all ore${cnt?` for ${oreValue()} coins`:''}</button>${cryonOpen()?`<button id="b-sellkeep" ${cnt?'':'disabled'}>Sell ore, but keep copper, gold, diamonds, wolframite and nebulite for the fabricator</button>`:''}</div>
+ <div class="row"><button id="b-go" class="pri">Start digging</button><button id="b-sell" ${cnt?'':'disabled'}>Sell all ore${cnt?` for ${oreValue()} coins`:''}</button></div>
+ ${cnt?`<details id="sellPick" ${sellOpen?'open':''}><summary>Choose which ore to sell</summary><fieldset><legend>Check each ore you want to sell</legend>${Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`<label class="chk"><input type="checkbox" id="sel-ore-${k.charCodeAt(0)}" value="${k}"> ${cap(nameOf(k))}: ${S.inv[k]}, worth ${S.inv[k]*Math.round(ORES[k].v*m)} coins${RECIPE[k]&&cryonOpen()?', used by the fabricator':''}</label>`).join('')}</fieldset><div class="row"><button id="b-sellsel">Sell checked ore</button></div></details>`:''}
  <h3>${cap(t.tool)}s</h3><p>You have the ${t.tools[S.pick]}, mining speed ${PICKS[S.pick].p}.</p>
  <div class="list">${tierRows('pick',PICKS,i=>`${t.tools[i]}, mining speed ${PICKS[i].p}, breaks ${hard(PICKS[i].t)}`)}</div>
  <h3>Radar</h3><p>Level ${S.radar+1}: scans ${RADAR[S.radar].n} row${RADAR[S.radar].n>1?'s':''}.</p>
@@ -786,7 +790,10 @@ $('shopIn').addEventListener('click',e=>{
  if(id.startsWith('b-upg-')){openUpg(id.slice(6));return}
  if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
  else if(id==='b-sell'){const v=oreValue();S.coins+=v;S.inv={};sfx.coin(60);msg=`Sold your ore for ${v} coins.`}
- else if(id==='b-sellkeep'){const keep={};for(const k in RECIPE)if(S.inv[k])keep[k]=S.inv[k];for(const k in keep)delete S.inv[k];const v=oreValue();S.coins+=v;S.inv=keep;sfx.coin(60);msg=`Sold your other ore for ${v} coins. Kept your fabricator ore.`}
+ else if(id==='b-sellsel'){const ks=[...document.querySelectorAll('#sellPick input:checked')].map(c=>c.value).filter(k=>S.inv[k]);
+  if(!ks.length){say('Nothing checked. Check the ore you want to sell first.');return}
+  const lm=lootMult();let v=0;for(const k of ks){v+=S.inv[k]*Math.round(ORES[k].v*lm);delete S.inv[k]}S.coins+=v;sfx.coin(60);
+  msg=`Sold ${ks.map(k=>nameOf(k)).join(', ')} for ${v} coins.`}
  else if(id==='b-craft-ncore'){if(!Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k])||(S.ncore||0)>=5)return;for(const k in RECIPE){if(k==='R')S.mats.R-=RECIPE[k];else S.inv[k]-=RECIPE[k]}S.ncore=(S.ncore||0)+1;sfx.win();msg=`Crafted a Nuclear Core! You have ${S.ncore}. Pick it with Switch usable.`}
  else if(id==='b-pistol'){S.coins-=PISTOL;S.weapons.unshift('pistol');S.tool=0;sfx.buy();msg=`Bought the ${wName('pistol')}. Use Switch tool to hold it.`}
  else if(id.startsWith('b-item-')){const it=ITEMS.find(z=>z.k===id.slice(7));if(!it||S.coins<it.c||itemCount(it.k)>=it.max)return;S.coins-=it.c;S[it.k]=(S[it.k]||0)+1;sfx.buy();msg=`Bought ${it.n}. You have ${S[it.k]}.`}
