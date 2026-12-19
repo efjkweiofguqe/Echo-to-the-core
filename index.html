@@ -676,6 +676,8 @@ const panels=['pStart','pShop','pMenu','pHelp','pAcct','pUpg'];
 function openPanel(id){paused=true;panels.forEach(p=>$(p).hidden=p!==id);const h2=$(id).querySelector('h2');if(h2)h2.focus()}
 function closePanels(){panels.forEach(p=>$(p).hidden=true);paused=false;hud();try{$('bD').focus()}catch(e){}}
 
+/* pickaxes are bought in order; skips a pickaxe only sold on the other planet */
+function prevPick(i){for(let j=i-1;j>0;j--)if(!(PICKS[j].w&&PICKS[j].w!==S.world))return j;return 0}
 function tierRows(kind,arr,label){
  const cur=S[kind],tw=totalWins();let s='';
  /* Vorr's shop starts at Laser Drill Mark 5: everyone arrives with at least the Diamond Pickaxe */
@@ -683,6 +685,7 @@ function tierRows(kind,arr,label){
   if(i<=cur)st=i===cur?'Equipped':'Owned';
   else if(it.w&&it.w!==S.world)st=`Only sold on ${THEMES[it.w].planet}`;
   else if((it.k||0)>tw)st=`Unlocks after ${it.k} trip${it.k>1?'s':''} to the core`;
+  else if(kind==='pick'&&cur<prevPick(i))st=`Buy the ${T().tools[prevPick(i)]} first`;
   else{st=`${it.c} coins`;ok=S.coins>=it.c;if(!ok)st+=`, need ${it.c-S.coins} more`}
   s+=`<button id="b-${kind}-${i}" ${ok?'':'disabled'}><b>${label(i)}</b>. ${st}.</button>`}
  return s;
@@ -738,7 +741,7 @@ $('shopIn').addEventListener('click',e=>{
  else if(id.startsWith('b-item-')){const it=ITEMS.find(z=>z.k===id.slice(7));if(!it||S.coins<it.c||itemCount(it.k)>=it.max)return;S.coins-=it.c;S[it.k]=(S[it.k]||0)+1;sfx.buy();msg=`Bought ${it.n}. You have ${S[it.k]}.`}
  else if(id==='b-pack'){S.coins-=PACK;S.packs++;sfx.buy();msg=`Bought a health pack. You have ${S.packs}.`}
  else{const[,kind,i]=id.split('-');const arr={pick:PICKS,radar:RADAR,armor:ARMOR,fire:FIRE,health:HEALTH}[kind],n=+i;
-  if(S.coins<arr[n].c)return;S.coins-=arr[n].c;S[kind]=n;if(kind==='health')S.hp=mhp();sfx.buy();
+  if(S.coins<arr[n].c||n<=S[kind]||(kind==='pick'&&S.pick<prevPick(n)))return;S.coins-=arr[n].c;S[kind]=n;if(kind==='health')S.hp=mhp();sfx.buy();
   msg='Bought '+(kind==='pick'?`the ${T().tools[n]}`:kind==='radar'?`radar level ${n+1}`:kind==='armor'?T().armor[n]:kind==='health'?`max health level ${n}, ${HEALTH[n].h} health`:`fire resistance level ${n}`)+'.'}
  save();renderShop(msg,id);say(msg+` ${S.coins} coins left.`);hud();
 });
