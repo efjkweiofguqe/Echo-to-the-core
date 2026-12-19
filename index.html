@@ -174,7 +174,7 @@ const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045},i:{v:14,a:200,b:10
 const PICKS=[{p:1,t:1,c:0},{p:2,t:1,c:150},{p:3,t:2,c:600},{p:5,t:3,c:2000},{p:8,t:4,c:6000},{p:13,t:4,c:15000,k:1},{p:20,t:4,c:22000,k:3},{p:30,t:4,c:45000,w:'earth'},{p:32,t:5,c:12000,w:'alien'},{p:40,t:6,c:20000,w:'alien'},{p:50,t:7,c:30000,w:'alien'}];
 const RADAR=[{n:1,c:0},{n:2,c:300},{n:3,c:1200},{n:5,c:4000,k:1},{n:8,c:12000,k:3},{n:12,c:25000,k:4}];
 const ARMOR=[{r:0,c:0},{r:.1,c:400},{r:.2,c:1500},{r:.35,c:5000,k:1},{r:.5,c:14000,k:2},{r:.65,c:25000}];
-const FIRE=[{r:0,c:0},{r:.3,c:500},{r:.55,c:2500},{r:.8,c:8000}];
+const FIRE=[{r:0,c:0},{r:.3,c:500},{r:.55,c:2500},{r:.8,c:8000},{r:.9,c:24000}];
 const HEALTH=[{h:100,c:0},{h:130,c:250},{h:160,c:500},{h:190,c:750},{h:220,c:1000},{h:250,c:1250}];
 const mhp=()=>(HEALTH[S.health||0]||HEALTH[0]).h;
 const WEAP={pistol:{n:['Pistol','Ion Pistol'],d:4,g:5,cd:450},shotgun:{n:['Shotgun','Scatter Blaster'],d:10,g:2,cd:900},rifle:{n:['Hunting Rifle','Rail Rifle'],d:7,g:8,cd:700},flamer:{n:['Flamethrower','Plasma Torch'],d:4,g:3,cd:220},cannon:{n:['Plasma Cannon','Void Cannon'],d:18,g:6,cd:1100}};
@@ -376,7 +376,7 @@ function dig(x,y,t,dx,dy,pw,chain=0,carry=''){
  else if(t==='X')m+=crate(y)+' ';
  move(x,y,dy,m);
  /* leftover power keeps digging the next block in the same direction */
- if(left>0&&chain<10&&S.x===x&&S.y===y){
+ if(left>0&&dx===0&&chain<10&&S.x===x&&S.y===y){
   const nx=x+dx,ny=y+dy,nt=cell(nx,ny);
   if(nx>=0&&nx<W&&ny>0&&ny<=core()&&isSolid(nt)&&!enemyAt(nx,ny)&&pk.t>=info(nt,ny).t)dig(nx,ny,nt,dx,dy,left,chain+1,m.replace(/(Fell \d+\. )?Depth \d+\.|Column \d+\.|Surface, by the shop\./g,'').replace(/\s+/g,' ').trimStart());
  }
