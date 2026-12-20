@@ -1041,13 +1041,16 @@ async function cloudInit(){
 async function gifts(db){
  try{const g=await db.doc('gifts/inbox').get();if(!g.exists)return;
   const list=(g.data().list||[]),claimed=S.claimed||[],got=[];
-  for(const it of list){if(!it||!it.id||claimed.includes(it.id))continue;
+  for(const it of list){if(!it||!it.id||claimed.includes(it.id)||(it.uid&&it.uid!==uid))continue;
    if(it.coins){S.coins+=+it.coins||0;got.push(`${it.coins} coins`)}
    if(it.pick!=null&&+it.pick>S.pick&&PICKS[+it.pick]){S.pick=+it.pick;got.push(`the ${T().tools[S.pick]}`)}
    if(it.radar!=null&&+it.radar>S.radar&&RADAR[+it.radar]){S.radar=+it.radar;got.push(`radar level ${S.radar+1}`)}
    if(it.armor!=null&&+it.armor>S.armor&&ARMOR[+it.armor]){S.armor=+it.armor;got.push(T().armor[S.armor])}
    if(it.fire!=null&&+it.fire>S.fire&&FIRE[+it.fire]){S.fire=+it.fire;got.push(`fire resistance level ${S.fire}`)}
    for(const w of (it.weapons||[]))if(WEAP[w]&&!S.weapons.includes(w)){S.weapons.push(w);got.push(`the ${wName(w)}`)}
+   /* ore and fabricator materials */
+   if(it.inv){let n=0;for(const k in it.inv)if(ORES[k]){S.inv[k]=(S.inv[k]||0)+(+it.inv[k]||0);n+=+it.inv[k]||0}if(n)got.push(`${n} ore for the fabricator`)}
+   if(it.mats){S.mats=S.mats||{};for(const k in it.mats){S.mats[k]=(S.mats[k]||0)+(+it.mats[k]||0);got.push(`${it.mats[k]} ${k==='R'?'rad sludge':k}`)}}
    if(it.packs){const n=Math.min(5-S.packs,+it.packs||0);if(n>0){S.packs+=n;got.push(`${n} health pack${n>1?'s':''}`)}}
    claimed.push(it.id)}
   S.claimed=claimed;
