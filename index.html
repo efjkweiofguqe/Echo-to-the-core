@@ -435,17 +435,25 @@ function dig(x,y,t,dx,dy,pw,chain=0,carry=''){
  if(ORES[t]){S.inv[t]=(S.inv[t]||0)+1;sfx.coin(ORES[t].v);m+=cap(nameOf(t))+'. '}
  else if(t==='X')m+=crate(y)+' ';
  else if(isHaz(t)){const mk=takeHaz(t);sfx.coin(200);m+=`${cap(nameOf(t))} collected, ${S.mats[mk]}. `}
- move(x,y,dy,m);
+ /* the crafted Plasma Pick Mark 4 digs sideways 3 blocks high: the row you're on, the one above and the one below */
+ let sweep=false;
+ if(dx!==0&&!chain&&S.pick>=SLUDGE_PICK){sweep=true;
+  for(const yy of [y-1,y+1]){if(yy<1||yy>=core()||enemyAt(x,yy))continue;const t2=cell(x,yy);if(t2==='.'||t2==='#'||t2==='K')continue;
+   dmg.delete(x+','+yy);S.mods[x+','+yy]='.';
+   if(ORES[t2]){S.inv[t2]=(S.inv[t2]||0)+1;m+=cap(nameOf(t2))+'. '}
+   else if(t2==='X')m+=crate(yy)+' ';
+   else if(isHaz(t2)){const mk=takeHaz(t2);m+=`${cap(nameOf(t2))} collected, ${S.mats[mk]}. `}}}
+ move(x,y,dy,m,sweep);
  /* leftover power keeps digging the next block in the same direction */
  if(left>0&&dx===0&&chain<10&&S.x===x&&S.y===y){
   const nx=x+dx,ny=y+dy,nt=cell(nx,ny);
   if(nx>=0&&nx<W&&ny>0&&ny<=core()&&isSolid(nt)&&!enemyAt(nx,ny)&&pk.t>=info(nt,ny).t)dig(nx,ny,nt,dx,dy,left,chain+1,m.replace(/(Fell \d+\. )?Depth \d+\.|Column \d+\.|Surface, by the shop\./g,'').replace(/\s+/g,' ').trimStart());
  }
 }
-function move(x,y,dy,pre=''){
+function move(x,y,dy,pre='',noFall=false){
  S.x=x;S.y=y;if(dy===0)sfx.step();
  if(S.y>=core()){win();return}
- const fell=settle(dy<0);
+ const fell=noFall?0:settle(dy<0);
  let m=pre;
  if(fell>0)m+=`Fell ${fell}. Depth ${S.y}.`;
  else if(dy!==0)m+=S.y===0?'Surface, by the shop.':`Depth ${S.y}.`;
