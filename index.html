@@ -587,7 +587,7 @@ function radar(){
  }
  const rk=z=>z.y===S.y?0:z.y<S.y?1:z.y-S.y+1;
  const dg=z=>z.p<2?0:1;
- f.sort((a,b)=>dg(a)-dg(b)||(dg(a)===0?(a.p-b.p||a.d-b.d):(rk(a)-rk(b)||b.v-a.v||a.d-b.d)));
+ f.sort((a,b)=>dg(a)-dg(b)||(dg(a)===0?((S.hazFirst?b.p-a.p:a.p-b.p)||a.d-b.d):(rk(a)-rk(b)||b.v-a.v||a.d-b.d)));
  const rows=n===1?`depth ${S.y}`:`depths ${S.y} to ${Math.min(core(),S.y+n-1)}`;
  if(!f.length){say(`Radar: nothing on ${rows}.`);return}
  say(`Radar. ${f.map(z=>z.s).join('. ')}.`);
@@ -862,11 +862,16 @@ function renderMenu(){
   <button id="m-voldn">Sound quieter</button>
   <button id="m-help">How to play</button>
  </div>
- <h3>Radar filtering</h3>
- <details id="rfOre" class="pickbox" ${rfOpen?'open':''}><summary>Ore filtering, ${rfSel().length?`showing ${rfSel().length} of ${PLANET_ORES[S.world].length}`:'showing all ore'}</summary>
+ <details id="rfMain" class="pickbox" ${rfMainOpen?'open':''}><summary>Radar filtering</summary>
+ <details id="rfOre" class="pickbox" ${rfOpen?'open':''}><summary>Ore, ${rfSel().length?`showing ${rfSel().length} of ${PLANET_ORES[S.world].length}`:'showing all ore'}</summary>
  <fieldset><legend>Check the ores you want the radar to call out on ${T().planet}. With none checked, it calls out every ore. Creatures, hazards, caches and the core are always called out.</legend>
  ${PLANET_ORES[S.world].map(k=>`<label class="chk"><input type="checkbox" class="rf-ore" id="rf-ore-${k.charCodeAt(0)}" value="${k}" ${rfSel().includes(k)?'checked':''}> ${cap(nameOf(k))}, worth ${ORES[k].v}</label>`).join('')}
- </fieldset><div class="row"><button id="m-rf-clear">Show all ore again</button></div></details>`;
+ </fieldset><div class="row"><button id="m-rf-clear">Show all ore again</button></div></details>
+ <details id="rfHaz" class="pickbox" ${rfHazOpen?'open':''}><summary>Hostile, ${S.hazFirst?`${hazName()} called out first`:'creatures called out first'}</summary>
+ <fieldset><legend>What the radar calls out first</legend>
+ <label class="chk"><input type="radio" name="rfh" class="rf-haz" value="c" ${S.hazFirst?'':'checked'}> Living threats first: ${T().enemy.w}s and ${T().enemy.b}s</label>
+ <label class="chk"><input type="radio" name="rfh" class="rf-haz" value="h" ${S.hazFirst?'checked':''}> ${cap(hazName())} first</label>
+ </fieldset></details></details>`;
 }
 function renderWeapons(){
  const mult=1+.2*trips(),held=curTool();
@@ -876,12 +881,15 @@ function renderWeapons(){
 }
 /* radar ore filter, saved per planet; only that planet's ores are listed, most valuable first */
 const PLANET_ORES={earth:['E','D','r','g','v','i','u','c'],alien:['N','F','P','V','M','G','J','I','U','H'],ice:['O','C','A','Y','W','T','S','Q']};
-let rfOpen=false;
+let rfOpen=false,rfMainOpen=false,rfHazOpen=false;
 const rfSel=()=>((S.rf||{})[S.world]||[]).filter(k=>PLANET_ORES[S.world].includes(k));
-document.addEventListener('toggle',e=>{if(e.target.id==='rfOre')rfOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{const i=e.target.id;if(i==='rfOre')rfOpen=e.target.open;if(i==='rfMain')rfMainOpen=e.target.open;if(i==='rfHaz')rfHazOpen=e.target.open},true);
+document.addEventListener('change',e=>{const c=e.target;if(!c.classList||!c.classList.contains('rf-haz'))return;S.hazFirst=c.value==='h';save();
+ const sm=$('rfHaz').querySelector('summary');if(sm)sm.textContent=`Hostile, ${S.hazFirst?`${hazName()} called out first`:'creatures called out first'}`;
+ say(S.hazFirst?`Radar will call out ${hazName()} first.`:'Radar will call out creatures first.')});
 document.addEventListener('change',e=>{const c=e.target;if(!c.classList||!c.classList.contains('rf-ore'))return;
  S.rf=S.rf||{};const sel=new Set(rfSel());if(c.checked)sel.add(c.value);else sel.delete(c.value);S.rf[S.world]=[...sel];save();
- const sm=$('rfOre').querySelector('summary');if(sm)sm.textContent=`Ore filtering, ${sel.size?`showing ${sel.size} of ${PLANET_ORES[S.world].length}`:'showing all ore'}`;
+ const sm=$('rfOre').querySelector('summary');if(sm)sm.textContent=`Ore, ${sel.size?`showing ${sel.size} of ${PLANET_ORES[S.world].length}`:'showing all ore'}`;
  say(`${cap(nameOf(c.value))} ${c.checked?'will be':'will not be'} called out.${sel.size?'':' No ore checked, so the radar calls out every ore.'}`)});
 function openMenu(){if(!S)return;resetArm=false;renderMenu();openPanel('pMenu')}
 $('menuIn').addEventListener('click',e=>{
