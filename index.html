@@ -440,11 +440,12 @@ function dig(x,y,t,dx,dy,pw,chain=0,carry=''){
  /* the crafted Plasma Pick Mark 4 digs sideways 3 blocks high: the row you're on, the one above and the one below */
  let sweep=false;
  if(dx!==0&&!chain&&S.pick>=SLUDGE_PICK){sweep=true;
-  for(const yy of [y-1,y+1]){if(yy<1||yy>=core()||enemyAt(x,yy))continue;const t2=cell(x,yy);if(t2==='.'||t2==='#'||t2==='K')continue;
-   dmg.delete(x+','+yy);S.mods[x+','+yy]='.';
+  let n2=0;for(const yy of [y-1,y+1]){if(yy<1||yy>=core()||enemyAt(x,yy))continue;const t2=cell(x,yy);if(t2==='.'||t2==='#'||t2==='K')continue;
+   dmg.delete(x+','+yy);S.mods[x+','+yy]='.';n2++;setTimeout(()=>sfx.brk(dx*.6,t2),yy<y?70:140);
    if(ORES[t2]){S.inv[t2]=(S.inv[t2]||0)+1;m+=cap(nameOf(t2))+'. '}
    else if(t2==='X')m+=crate(yy)+' ';
-   else if(isHaz(t2)){const mk=takeHaz(t2);m+=`${cap(nameOf(t2))} collected, ${S.mats[mk]}. `}}}
+   else if(isHaz(t2)){const mk=takeHaz(t2);m+=`${cap(nameOf(t2))} collected, ${S.mats[mk]}. `}}
+  if(n2)play('stone',{v:.5,rate:.7,pan:dx*.6});}
  move(x,y,dy,m,sweep);
  /* leftover power keeps digging the next block in the same direction */
  if(left>0&&dx===0&&chain<10&&S.x===x&&S.y===y){
