@@ -223,7 +223,7 @@ const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
 /* fabricator (Cryon shop only): ore from Earth and Vorr plus rad sludge mined with Plasma Pick Mark 3 */
 const RECIPE={u:200,g:150,D:40,F:50,N:13,R:50};
 const PICK_RECIPE={N:30,F:150,A:150,C:60,E:60};
-const ARMOR_RECIPE={u:200,v:100,D:80,E:20,F:20,N:20,A:20,C:20,O:20};
+const ARMOR_RECIPE={u:200,v:100,D:80,E:20,F:20,N:20,A:20,C:20,O:12};
 const URANIUM=ARMOR.length-1;
 const FAB_ORE=new Set([...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
 const SLUDGE_PICK=PICKS.findIndex(p=>p.sludge);
