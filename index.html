@@ -218,7 +218,7 @@ const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
  {k:'tnt',n:'TNT',max:40,c:700,d:'blows up a 5 by 5 area around you, clears any lava, plasma or rad sludge in it, collects the ore and hurts creatures in it'},
  {k:'stnt',n:'Super TNT',max:30,c:1400,d:'blows up a 9 by 9 area around you, clears any lava, plasma or rad sludge in it, collects the ore and hurts creatures in it'},
  {k:'abio',n:'Anti-Biomatter Blast',max:10,c:4000,trips:4,d:'instantly wipes out every creature in a 10 by 19 area around you, from 6 rows above to 12 rows below, leaving the rock alone'},
- {k:'ncore',n:'Nuclear Core',max:5,c:0,craft:1,d:'destroys every block, every pool of lava, plasma, rad sludge or frozen crack, and every creature in the 24 rows below you, and collects all the ore'},
+ {k:'ncore',n:'Nuclear Core',max:1e9,c:0,craft:1,d:'destroys every block, every pool of lava, plasma, rad sludge or frozen crack, and every creature in the 24 rows below you, and collects all the ore'},
  {k:'amat',n:'Antimatter Blast',max:10,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
 /* fabricator (Cryon shop only): ore from Earth and Vorr plus rad sludge mined with Plasma Pick Mark 3 */
 const RECIPE={u:200,g:150,D:40,F:50,N:13,R:50};
@@ -832,8 +832,8 @@ function renderShop(note,focusId){
  <p>Uranium Armor: blocks 70% of damage, and every time a creature attacks you it sends out a pulse that does 70 damage to every creature within 2 blocks in any direction. ${S.armor>=URANIUM?'You own it.':`It needs: ${Object.keys(ARMOR_RECIPE).map(k=>`${matHave(k)} of ${ARMOR_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.armor<URANIUM-1?` You must own the ${T().armor[URANIUM-1]} first.`:''}`}</p>
  <div class="row"><button id="b-craft-armor" ${S.armor===URANIUM-1&&Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k])?'':'disabled'}>Craft Uranium Armor</button></div>
  <div class="row"><button id="b-craft-pick" ${S.pick===SLUDGE_PICK-1&&Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k])?'':'disabled'}>Craft the ${THEMES.ice.tools[SLUDGE_PICK]}</button></div>
- <p>Nuclear Core: destroys everything in the 24 rows below you. You have ${S.ncore||0} of 5. It needs: ${Object.keys(RECIPE).map(k=>`${matHave(k)} of ${RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
- <div class="row"><button id="b-craft-ncore" ${Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k])&&(S.ncore||0)<5?'':'disabled'}>Craft a Nuclear Core</button></div>`:''}
+ <p>Nuclear Core: destroys everything in the 24 rows below you. You have ${S.ncore||0}, with no limit on how many you can carry. It needs: ${Object.keys(RECIPE).map(k=>`${matHave(k)} of ${RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
+ <div class="row"><button id="b-craft-ncore" ${Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k])?'':'disabled'}>Craft a Nuclear Core</button></div>`:''}
  <h3>Refresh world</h3><p>Builds a brand new world on ${T().planet} with fresh ore and caves. All your tunnels are deleted. You keep your coins, ore, upgrades, weapons and items, and this does not count as a trip to the core.</p>
  ${refreshArm?`<p class="note">Are you sure? Every tunnel you have dug on ${T().planet} will be gone. This cannot be undone.</p><div class="row"><button id="b-refresh-yes" class="pri">Yes, refresh world</button><button id="b-refresh-no">Cancel</button></div>`:`<div class="row"><button id="b-refresh">Refresh world</button></div>`}
  <div class="row"><button id="b-go2" class="pri">Start digging</button></div>`;
@@ -858,7 +858,7 @@ $('shopIn').addEventListener('click',e=>{
  else if(id==='b-craft-pick'){if(S.pick!==SLUDGE_PICK-1||!Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k]))return;for(const k in PICK_RECIPE)S.inv[k]-=PICK_RECIPE[k];S.pick=SLUDGE_PICK;sfx.win();msg=`Crafted the ${T().tools[S.pick]}! It breaks everything and can mine lava, plasma, rad sludge and frozen cracks.`}
  else if(id==='b-updig'){if(S.upDig||S.coins<UPDIG_COST||S.pick<SLUDGE_PICK)return;S.coins-=UPDIG_COST;S.upDig=true;sfx.buy();msg=`Upgraded! Digging up now clears 3 wide and 3 blocks up.`}
  else if(id==='b-craft-armor'){if(S.armor!==URANIUM-1||!Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k]))return;for(const k in ARMOR_RECIPE)S.inv[k]-=ARMOR_RECIPE[k];S.armor=URANIUM;sfx.win();msg='Crafted Uranium Armor! It blocks 70% of damage and pulses 70 damage at every creature within 2 blocks whenever one attacks you.'}
- else if(id==='b-craft-ncore'){if(!Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k])||(S.ncore||0)>=5)return;for(const k in RECIPE){if(k==='R')S.mats.R-=RECIPE[k];else S.inv[k]-=RECIPE[k]}S.ncore=(S.ncore||0)+1;sfx.win();msg=`Crafted a Nuclear Core! You have ${S.ncore}. Pick it with Switch usable.`}
+ else if(id==='b-craft-ncore'){if(!Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k]))return;for(const k in RECIPE){if(k==='R')S.mats.R-=RECIPE[k];else S.inv[k]-=RECIPE[k]}S.ncore=(S.ncore||0)+1;sfx.win();msg=`Crafted a Nuclear Core! You have ${S.ncore}. Pick it with Switch usable.`}
  else if(id==='b-pistol'){S.coins-=PISTOL;S.weapons.unshift('pistol');S.tool=0;sfx.buy();msg=`Bought the ${wName('pistol')}. Use Switch tool to hold it.`}
  else if(id.startsWith('b-item-')){const it=ITEMS.find(z=>z.k===id.slice(7));if(!it||S.coins<it.c||itemCount(it.k)>=it.max)return;S.coins-=it.c;S[it.k]=(S[it.k]||0)+1;sfx.buy();msg=`Bought ${it.n}. You have ${S[it.k]}.`}
  else if(id==='b-pack'){S.coins-=PACK;S.packs++;sfx.buy();msg=`Bought a health pack. You have ${S.packs}.`}
