@@ -418,7 +418,7 @@ function act(dx,dy){
  if(nx<0||nx>=W){sfx.thunk(dx);say('Edge of the world.');return}
  if(ny<0){say('Open sky above. Swipe down to dig.');return}
  const t=cell(nx,ny);
- if(t==='.'){move(nx,ny,dy);return}
+ if(t==='.'){move(nx,ny,dy,'',dy===0&&sweptBelow.has(nx+','+(ny+1)));return}
  if(isHaz(t)&&canSludge()){dig(nx,ny,t,dx,dy);return}
  if(isHaz(t)){const k=nx+','+ny;
   if(lavaWarn===k&&Date.now()-lavaWarnT<4000){lavaWarn='';move(nx,ny,dy)}
@@ -440,9 +440,10 @@ function dig(x,y,t,dx,dy,pw,chain=0,carry=''){
  else if(isHaz(t)){const mk=takeHaz(t);sfx.coin(200);m+=`${cap(nameOf(t))} collected, ${S.mats[mk]}. `}
  /* the crafted Plasma Pick Mark 4 digs sideways 3 blocks high: the row you're on, the one above and the one below */
  let sweep=false;
+ /* remembered so walking back along the tunnel keeps you on your row */
  if(dx!==0&&!chain&&S.pick>=SLUDGE_PICK){sweep=true;
   let n2=0;for(const yy of [y-1,y+1]){if(yy<1||yy>=core()||enemyAt(x,yy))continue;const t2=cell(x,yy);if(t2==='.'||t2==='#'||t2==='K')continue;
-   dmg.delete(x+','+yy);S.mods[x+','+yy]='.';n2++;setTimeout(()=>sfx.brk(dx*.6,t2),yy<y?70:140);
+   dmg.delete(x+','+yy);S.mods[x+','+yy]='.';n2++;if(yy===y+1)sweptBelow.add(x+','+yy);setTimeout(()=>sfx.brk(dx*.6,t2),yy<y?70:140);
    if(ORES[t2]){S.inv[t2]=(S.inv[t2]||0)+1;m+=cap(nameOf(t2))+'. '}
    else if(t2==='X')m+=crate(yy)+' ';
    else if(isHaz(t2)){const mk=takeHaz(t2);m+=`${cap(nameOf(t2))} collected, ${S.mats[mk]}. `}}
@@ -617,13 +618,17 @@ function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='
 function spawnAhead(){
  while(spawnedTo<S.y+12&&spawnedTo<core()-1){
   const y=++spawnedTo;if(y<10)continue;
-  /* Earth: up to 3 creatures in any 15 rows. Vorr and Cryon: up to 2, and never within 6 rows of another, so they can't gang up */
+  /* Earth: up to 3 creatures in any 15 rows, never within 4 rows of another. Vorr and Cryon: up to 2, never within 6 rows */
   const off=offEarth(),cap=off?2:3;
   const open=[];for(let i=0;i<W;i++)if(cell(i,y)==='.'&&!enemyAt(i,y))open.push(i);
   const floor=open.filter(i=>isSolid(cell(i,y+1)));
-  const near=()=>enemies.filter(e=>Math.abs(e.y-y)<15).length<cap&&!(off&&enemies.some(e=>Math.abs(e.y-y)<6));
+  const gap=off?6:4;
+  const near=()=>enemies.filter(e=>Math.abs(e.y-y)<15).length<cap&&!enemies.some(e=>Math.abs(e.y-y)<gap);
   if(floor.length&&near()&&Math.random()<(.03+nd(y)/2000*.09)*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
   if(open.length&&near()&&Math.random()<.18)addEnemy('b',open[Math.floor(Math.random()*open.length)],y);
+  /* Earth has few caves, so some creatures sit trapped in one-block pockets of air inside the rock */
+  if(!off&&near()&&Math.random()<.07){const sol=[];for(let i=0;i<W;i++){const t=cell(i,y);if(isSolid(t)&&!ORES[t]&&t!=='X'&&t!=='K'&&!enemyAt(i,y)&&!(i===S.x&&Math.abs(y-S.y)<3))sol.push(i)}
+   if(sol.length){const px=sol[Math.floor(Math.random()*sol.length)];S.mods[px+','+y]='.';dmg.delete(px+','+y);addEnemy(Math.random()<.6?'w':'b',px,y)}}
  }
  if(enemies.length>45)enemies=enemies.filter(e=>Math.abs(e.y-S.y)<30);
 }
@@ -639,6 +644,7 @@ function stepEnemy(e,dx,dy){
  }
 }
 let killedBy='';
+const sweptBelow=new Set();
 function hurt(n,why,cause){
  n=Math.max(1,Math.round(n));S.hp-=n;sfx.hurt();
  if(S.hp<=0){S.hp=0;killedBy=cause?`${cause}, which hit you for ${n}`:'';die();return}
@@ -648,7 +654,7 @@ function toSurface(){S.x=4;S.y=0;S.hp=mhp();dmg.clear();enemies=enemies.filter(e
 function die(){const d=S.y,why=killedBy;killedBy='';sfx.die();toSurface();save();openShop(`You died at depth ${d}${why?`, killed by ${why}`:''}. You are back at the surface with full health, and you kept everything you dug.`)}
 function win(){
  S.wins[S.world]++;const n=S.wins[S.world],tw=totalWins(),place=nameOf('K');
- S.seed=newSeed();S.mods={};enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();
+ S.seed=newSeed();S.mods={};sweptBelow.clear();enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();
  let m=`You reached ${place}! Trip ${n} complete. The world has been rebuilt: enemies are tougher and ore is worth more.`;
  const un=[];
  PICKS.forEach((p,i)=>{if(p.k===tw)un.push(T().tools[i])});
@@ -821,7 +827,7 @@ $('shopIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
  if(id==='b-refresh'){refreshArm=true;renderShop(null,'b-refresh-no');say('Are you sure? Every tunnel you have dug will be gone. This cannot be undone. Choose Yes, refresh world, or Cancel.');return}
  if(id==='b-refresh-no'){refreshArm=false;renderShop('World kept as it is.','b-refresh');say('World kept as it is.');return}
- if(id==='b-refresh-yes'){refreshArm=false;S.seed=newSeed();S.mods={};enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();save(true);const m='The world has been refreshed. Fresh ore and caves are waiting below.';renderShop(m,'b-go');say(m);hud();return}
+ if(id==='b-refresh-yes'){refreshArm=false;S.seed=newSeed();S.mods={};sweptBelow.clear();enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();save(true);const m='The world has been refreshed. Fresh ore and caves are waiting below.';renderShop(m,'b-go');say(m);hud();return}
  if(id==='b-go'||id==='b-go2'){refreshArm=false;closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
  let msg='';
  if(id.startsWith('b-upg-')){openUpg(id.slice(6));return}
@@ -930,7 +936,7 @@ $('menuIn').addEventListener('click',e=>{
  if(id==='m-weapons'){renderWeapons();$('menuIn').querySelector('h2').focus();return}
  if(id==='m-back'){renderMenu();$('m-weapons').focus();return}
  if(id==='m-surface'){toSurface();save();openShop('Back at the surface with full health.');return}
- if(id.startsWith('m-travel-')){S.world=id.slice(9);S.seed=newSeed();S.mods={};enemies=[];spawnedTo=0;S.deep=0;toSurface();save();
+ if(id.startsWith('m-travel-')){S.world=id.slice(9);S.seed=newSeed();S.mods={};sweptBelow.clear();enemies=[];spawnedTo=0;S.deep=0;toSurface();save();
   openShop(S.world==='ice'?`Welcome to ${T().planet}, a frozen moon 4,000 deep. Your ${T().tool}s start in the shop. Listen for ice crawlers and frost wraiths, and watch out for frozen cracks. The fabricator is in this shop.`:S.world==='alien'?`Welcome to ${T().planet}. Your pickaxe is now the ${T().tools[S.pick]}. It works the same way. Listen for burrowers and drones, and watch out for plasma.`:'Welcome back to Earth.');return}
  if(id==='m-voice'){S.voice=S.voice==='sr'?'tts':'sr';save();renderMenu();$('m-voice').focus();say(S.voice==='sr'?'Using your screen reader.':'Using the built-in fast voice.');return}
  if(id==='m-volup'||id==='m-voldn'){S.vol=Math.max(0,Math.min(1.5,S.vol+(id==='m-volup'?.15:-.15)));if(master)master.gain.value=S.vol;sfx.chime();save();say(`Sound ${Math.round(S.vol*100)} percent.`);return}
