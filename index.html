@@ -418,7 +418,6 @@ function act(dx,dy){
  if(t==='.'){move(nx,ny,dy);return}
  if(isHaz(t)&&canSludge()){dig(nx,ny,t,dx,dy);return}
  if(isHaz(t)){const k=nx+','+ny;
-  if(holdI){stopHold();if(lavaWarn===k)return}
   if(lavaWarn===k&&Date.now()-lavaWarnT<4000){lavaWarn='';move(nx,ny,dy)}
   else{lavaWarn=k;lavaWarnT=Date.now();sfx.warn();say(`${cap(nameOf(t))} ${dirWord(dx,dy)}! Swipe again to step in.`)}
   return}
