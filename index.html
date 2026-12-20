@@ -280,7 +280,8 @@ function gen0(x,y){
 function rollCell(x,y){
  if(y===core())return'K';
  const yn=nd(y);
- if(y>6&&vn(x/2.6,y/3.2)>.74-yn*.00004)return'.';
+ /* Earth: few, big caves. Vorr and Cryon: many small ones */
+ if(y>6&&(S.world==='earth'?vn(x/10,y/14)>.78-yn*.00004:vn(x/2.6,y/3.2)>.74-yn*.00004))return'.';
  if(yn>100&&h(x,y,1)<Math.min(.03,.004+yn*.000015)*(S.world==='earth'?1:.4))return(S.world==='alien'&&y>=1800)?'R':'L';
  if(y>15&&h(x,y,2)<.0025)return'X';
  const r=h(x,y,3);let acc=0;
