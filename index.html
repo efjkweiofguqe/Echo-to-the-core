@@ -730,6 +730,9 @@ function drawPlayer(px,py,cs,c){
 
 /* ---------- panels ---------- */
 const panels=['pStart','pShop','pMenu','pHelp','pAcct','pUpg'];
+/* while any screen (start, shop, menu, help, account, upgrades) is open, the game buttons are hidden so they don't get in the way */
+function syncApp(){$('app').hidden=panels.some(p=>!$(p).hidden)}
+{const mo=new MutationObserver(syncApp);panels.forEach(p=>mo.observe($(p),{attributes:true,attributeFilter:['hidden']}));syncApp()}
 function openPanel(id){paused=true;panels.forEach(p=>$(p).hidden=p!==id);const h2=$(id).querySelector('h2');if(h2)h2.focus()}
 function closePanels(){panels.forEach(p=>$(p).hidden=true);paused=false;hud();try{$('bD').focus()}catch(e){}}
 
