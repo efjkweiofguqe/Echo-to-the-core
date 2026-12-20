@@ -221,7 +221,7 @@ const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
  {k:'ncore',n:'Nuclear Core',max:5,c:0,craft:1,d:'destroys every block, every pool of lava, plasma, rad sludge or frozen crack, and every creature in the 24 rows below you, and collects all the ore'},
  {k:'amat',n:'Antimatter Blast',max:10,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
 /* fabricator (Cryon shop only): ore from Earth and Vorr plus rad sludge mined with Plasma Pick Mark 3 */
-const RECIPE={u:400,g:300,D:80,F:100,N:25,R:100};
+const RECIPE={u:200,g:150,D:40,F:50,N:13,R:50};
 const PICK_RECIPE={N:30,F:150,A:150,C:60,E:60};
 const FAB_ORE=new Set([...Object.keys(RECIPE),...Object.keys(PICK_RECIPE)].filter(k=>k!=='R'));
 const SLUDGE_PICK=PICKS.findIndex(p=>p.sludge);
