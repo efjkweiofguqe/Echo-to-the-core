@@ -45,7 +45,7 @@ button:disabled{opacity:.45;cursor:default}
 .note{background:#2c1f15;border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px}
 .panel p,.panel li{max-width:65ch;color:#eadcc8}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
-#sellPick summary{min-height:48px;padding:12px;margin-top:10px;font-size:17px;border:2px solid currentColor;border-radius:10px;cursor:pointer}#sellPick fieldset{border:0;padding:0;margin:8px 0}#sellPick legend{font-weight:600;margin-bottom:6px}#sellPick .chk{display:flex;flex-direction:row;gap:12px;align-items:center;margin:0;min-height:52px;padding:6px 4px;font-size:17px}#sellPick .chk input{width:30px;height:30px;flex:none;margin:0}
+.pickbox summary{min-height:48px;padding:12px;margin-top:10px;font-size:17px;border:2px solid currentColor;border-radius:10px;cursor:pointer}.pickbox fieldset{border:0;padding:0;margin:8px 0}.pickbox legend{font-weight:600;margin-bottom:6px}.pickbox .chk{display:flex;flex-direction:row;gap:12px;align-items:center;margin:0;min-height:52px;padding:6px 4px;font-size:17px}.pickbox .chk input{width:30px;height:30px;flex:none;margin:0}
 </style>
 
 <div id="app">
@@ -583,7 +583,7 @@ function radar(){
   if(y<S.y)continue;
   const t=cell(x,y);
   if(isHaz(t))f.push({p:1,y,d,v:0,s:cap(nameOf(t))+at});
-  else if(ORES[t]||t==='X'||t==='K')f.push({p:2,y,d,v:ORES[t]?ORES[t].v:t==='K'?1e9:75,s:cap(nameOf(t))+at});
+  else if((ORES[t]&&(!rfSel().length||rfSel().includes(t)))||t==='X'||t==='K')f.push({p:2,y,d,v:ORES[t]?ORES[t].v:t==='K'?1e9:75,s:cap(nameOf(t))+at});
  }
  const rk=z=>z.y===S.y?0:z.y<S.y?1:z.y-S.y+1;
  const dg=z=>z.p<2?0:1;
@@ -764,7 +764,7 @@ function renderShop(note,focusId){
  ${note?`<p class="note" id="shopNote"></p>`:''}
  <p>You have <b>${S.coins} coins</b>. Carrying: ${ore}.</p>
  <div class="row"><button id="b-go" class="pri">Start digging</button><button id="b-sell" ${cnt?'':'disabled'}>Sell all ore${cnt?` for ${oreValue()} coins`:''}</button></div>
- ${cnt?`<details id="sellPick" ${sellOpen?'open':''}><summary>Choose which ore to sell</summary><fieldset><legend>Check each ore you want to sell</legend>${Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`<label class="chk"><input type="checkbox" id="sel-ore-${k.charCodeAt(0)}" value="${k}"> ${cap(nameOf(k))}: ${S.inv[k]}, worth ${S.inv[k]*Math.round(ORES[k].v*m)} coins${FAB_ORE.has(k)&&cryonOpen()?', used by the fabricator':''}</label>`).join('')}</fieldset><div class="row"><button id="b-sellsel">Sell checked ore</button></div></details>`:''}
+ ${cnt?`<details id="sellPick" class="pickbox" ${sellOpen?'open':''}><summary>Choose which ore to sell</summary><fieldset><legend>Check each ore you want to sell</legend>${Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`<label class="chk"><input type="checkbox" id="sel-ore-${k.charCodeAt(0)}" value="${k}"> ${cap(nameOf(k))}: ${S.inv[k]}, worth ${S.inv[k]*Math.round(ORES[k].v*m)} coins${FAB_ORE.has(k)&&cryonOpen()?', used by the fabricator':''}</label>`).join('')}</fieldset><div class="row"><button id="b-sellsel">Sell checked ore</button></div></details>`:''}
  <h3>${cap(t.tool)}s</h3><p>You have the ${t.tools[S.pick]}, mining speed ${PICKS[S.pick].p}.</p>
  <div class="list">${tierRows('pick',PICKS,i=>`${t.tools[i]}, mining speed ${PICKS[i].p}, breaks ${hard(PICKS[i].t)}`)}</div>
  <h3>Radar</h3><p>Level ${S.radar+1}: scans ${RADAR[S.radar].n} row${RADAR[S.radar].n>1?'s':''}.</p>
@@ -861,7 +861,12 @@ function renderMenu(){
   <button id="m-volup">Sound louder</button>
   <button id="m-voldn">Sound quieter</button>
   <button id="m-help">How to play</button>
- </div>`;
+ </div>
+ <h3>Radar filtering</h3>
+ <details id="rfOre" class="pickbox" ${rfOpen?'open':''}><summary>Ore filtering, ${rfSel().length?`showing ${rfSel().length} of ${PLANET_ORES[S.world].length}`:'showing all ore'}</summary>
+ <fieldset><legend>Check the ores you want the radar to call out on ${T().planet}. With none checked, it calls out every ore. Creatures, hazards, caches and the core are always called out.</legend>
+ ${PLANET_ORES[S.world].map(k=>`<label class="chk"><input type="checkbox" class="rf-ore" id="rf-ore-${k.charCodeAt(0)}" value="${k}" ${rfSel().includes(k)?'checked':''}> ${cap(nameOf(k))}, worth ${ORES[k].v}</label>`).join('')}
+ </fieldset><div class="row"><button id="m-rf-clear">Show all ore again</button></div></details>`;
 }
 function renderWeapons(){
  const mult=1+.2*trips(),held=curTool();
@@ -869,9 +874,19 @@ function renderWeapons(){
   return `<li><b>${wName(id)}</b>${id===held?', in your hands':(S.stowed||[]).includes(id)?', left at the shop':''}. ${Math.round(dmgOf(id)*10)/10} damage, reaches ${rangeOf(id)} blocks, fires every ${(cdOf(id)/1000).toFixed(2)} seconds. ${note}</li>`}).join('');
  $('menuIn').innerHTML=`<h2 tabindex="-1">Your weapons</h2>${S.weapons.length?`<p>You have discovered ${S.weapons.length} of ${Object.keys(WEAP).length} weapons. More appear here as you find them. When a creature is right next to you and you are holding your ${T().tool}, the game switches to your strongest one and fires.</p><ul>${rows}</ul>`:`<p>You haven't collected any weapons yet. Buy the ${wName('pistol')} at the shop, or find weapons in ${nameOf('X')}s underground.</p>`}<div class="row"><button id="m-back" class="pri">Back to menu</button></div>`;
 }
+/* radar ore filter, saved per planet; only that planet's ores are listed, most valuable first */
+const PLANET_ORES={earth:['E','D','r','g','v','i','u','c'],alien:['N','F','P','V','M','G','J','I','U','H'],ice:['O','C','A','Y','W','T','S','Q']};
+let rfOpen=false;
+const rfSel=()=>((S.rf||{})[S.world]||[]).filter(k=>PLANET_ORES[S.world].includes(k));
+document.addEventListener('toggle',e=>{if(e.target.id==='rfOre')rfOpen=e.target.open},true);
+document.addEventListener('change',e=>{const c=e.target;if(!c.classList||!c.classList.contains('rf-ore'))return;
+ S.rf=S.rf||{};const sel=new Set(rfSel());if(c.checked)sel.add(c.value);else sel.delete(c.value);S.rf[S.world]=[...sel];save();
+ const sm=$('rfOre').querySelector('summary');if(sm)sm.textContent=`Ore filtering, ${sel.size?`showing ${sel.size} of ${PLANET_ORES[S.world].length}`:'showing all ore'}`;
+ say(`${cap(nameOf(c.value))} ${c.checked?'will be':'will not be'} called out.${sel.size?'':' No ore checked, so the radar calls out every ore.'}`)});
 function openMenu(){if(!S)return;resetArm=false;renderMenu();openPanel('pMenu')}
 $('menuIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
+ if(id==='m-rf-clear'){S.rf=S.rf||{};S.rf[S.world]=[];save();renderMenu();say('Radar will call out every ore again.');const b2=$('m-rf-clear');if(b2)b2.focus();return}
  if(id==='m-resume'){closePanels();say(`Column ${S.x+1}, depth ${S.y}.`);return}
  if(id==='m-weapons'){renderWeapons();$('menuIn').querySelector('h2').focus();return}
  if(id==='m-back'){renderMenu();$('m-weapons').focus();return}
