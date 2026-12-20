@@ -418,6 +418,7 @@ function act(dx,dy){
  if(t==='.'){move(nx,ny,dy);return}
  if(isHaz(t)&&canSludge()){dig(nx,ny,t,dx,dy);return}
  if(isHaz(t)){const k=nx+','+ny;
+  if(holdI){stopHold();if(lavaWarn===k)return}
   if(lavaWarn===k&&Date.now()-lavaWarnT<4000){lavaWarn='';move(nx,ny,dy)}
   else{lavaWarn=k;lavaWarnT=Date.now();sfx.warn();say(`${cap(nameOf(t))} ${dirWord(dx,dy)}! Swipe again to step in.`)}
   return}
@@ -621,13 +622,14 @@ function stepEnemy(e,dx,dy){
   if(t==='.'&&(e.k!=='w'||isSolid(cell(tx,ty+1)))){e.x=tx;e.y=ty;return}
  }
 }
-function hurt(n,why){
+let killedBy='';
+function hurt(n,why,cause){
  n=Math.max(1,Math.round(n));S.hp-=n;sfx.hurt();
- if(S.hp<=0){S.hp=0;die();return}
+ if(S.hp<=0){S.hp=0;killedBy=cause?`${cause}, which hit you for ${n}`:'';die();return}
  say(`${why}. Health ${S.hp}.`);hud();
 }
 function toSurface(){S.x=4;S.y=0;S.hp=mhp();dmg.clear();enemies=enemies.filter(e=>e.y>15);spawnAhead()}
-function die(){const d=S.y;sfx.die();toSurface();save();openShop(`You died at depth ${d}. You are back at the surface with full health, and you kept everything you dug.`)}
+function die(){const d=S.y,why=killedBy;killedBy='';sfx.die();toSurface();save();openShop(`You died at depth ${d}${why?`, killed by ${why}`:''}. You are back at the surface with full health, and you kept everything you dug.`)}
 function win(){
  S.wins[S.world]++;const n=S.wins[S.world],tw=totalWins(),place=nameOf('K');
  S.seed=newSeed();S.mods={};enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();
@@ -651,11 +653,11 @@ function tick(){
   const dx=S.x-e.x,dy=S.y-e.y,dist=Math.abs(dx)+Math.abs(dy);
   if(Math.abs(dy)>10)continue;
   if(now>=e.snd&&dist<=6){e.snd=now+1300+Math.random()*600;sfx.enemy(e.k,(e.x-S.x)/4,dist)}
-  if(dist===1){if(now>=e.at){e.at=now+(S.world==='earth'?3500:2500);hurt(e.dm*(1-ARMOR[S.armor].r),`${cap(T().enemy[e.k])} attacks from ${dirFrom(e)}`);if(paused)return}continue}
+  if(dist===1){if(now>=e.at){e.at=now+(S.world==='earth'?3500:2500);hurt(e.dm*(1-ARMOR[S.armor].r),`${cap(T().enemy[e.k])} attacks from ${dirFrom(e)}`,`a ${T().enemy[e.k]} attacking from ${dirFrom(e)}`);if(paused)return}continue}
   if(now<e.nx)continue;e.nx=now+e.iv;
   if(dist<=(offEarth()?4:7)&&S.y>0)stepEnemy(e,dx,dy);
  }
- if(S.y>0&&isHaz(cell(S.x,S.y))&&now>=lavaT){lavaT=now+1000;const rad=cell(S.x,S.y)==='R';rad?sfx.geiger(0,0):sfx.sizzle();hurt(20*(1-FIRE[S.fire].r)*(1+S.y/2000),rad?'Radiation burns':S.world==='ice'?'Freezing':'Burning');if(paused)return}
+ if(S.y>0&&isHaz(cell(S.x,S.y))&&now>=lavaT){lavaT=now+1000;const rad=cell(S.x,S.y)==='R';rad?sfx.geiger(0,0):sfx.sizzle();hurt(20*(1-FIRE[S.fire].r)*(1+S.y/2000),rad?'Radiation burns':S.world==='ice'?'Freezing':'Burning',`standing in ${nameOf(cell(S.x,S.y))}`);if(paused)return}
  if(now>=bubT){bubT=now+(SND.lava?1500:700)+Math.random()*500;let best=null;
   for(let y=S.y-2;y<=S.y+2;y++)for(let x=S.x-2;x<=S.x+2;x++)if(y>0&&isHaz(cell(x,y))){const d=Math.abs(x-S.x)+Math.abs(y-S.y);if(!best||d<best.d)best={d,dx:x-S.x,r:cell(x,y)==='R'}}
   if(best)best.r?sfx.geiger(best.dx/2.5,best.d):sfx.bubble(best.dx/2.5,best.d)}
@@ -933,11 +935,11 @@ for(const k in B)$(k).addEventListener('click',()=>B[k]());
 const HOLD={bU:[0,-1],bD:[0,1],bL:[-1,0],bR:[1,0]};let holdT=0,holdI=0,lastPD=0;
 function stopHold(){clearTimeout(holdT);clearInterval(holdI);holdT=holdI=0}
 for(const id in HOLD){const el=$(id),d=HOLD[id];
- el.addEventListener('pointerdown',e=>{lastPD=performance.now();stopHold();act(...d);
+ el.addEventListener('pointerdown',e=>{lastPD=performance.now();el._pdT=performance.now();stopHold();act(...d);
   holdT=setTimeout(()=>{holdI=setInterval(()=>{if(paused){stopHold();return}act(...d)},80)},250);
   try{el.setPointerCapture(e.pointerId)}catch(_){}});
  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,stopHold));
- el.addEventListener('click',()=>{if(performance.now()-lastPD<800)return;act(...d)});
+ el.addEventListener('click',()=>{/* a press already acted on pointerdown, however long it was held */if(el._pdT&&performance.now()-el._pdT<60000){el._pdT=0;return}act(...d)});
  el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 window.addEventListener('blur',stopHold);document.addEventListener('visibilitychange',stopHold);
