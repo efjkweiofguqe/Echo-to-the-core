@@ -229,6 +229,8 @@ const canSludge=()=>S.pick>=SLUDGE_PICK;
 /* mined hazard blocks are kept as materials, by planet: lava, plasma, frozen cracks and rad sludge */
 const hazMat=t=>t==='R'?'R':({earth:'lava',alien:'plasma',ice:'crack'})[S.world];
 function takeHaz(t){const k=hazMat(t);S.mats[k]=(S.mats[k]||0)+1;return k}
+/* inventory counting: read '40 copper' or 'copper 40' */
+const oreCount=(k,n,capit)=>S.nameFirst?`${capit?cap(nameOf(k)):nameOf(k)} ${n}`:`${n} ${nameOf(k)}`;
 const matHave=k=>k==='R'?(S.mats&&S.mats.R)||0:S.inv[k]||0;
 const matName=k=>({R:'rad sludge, from Vorr',u:'copper, from Earth',g:'gold, from Earth',D:'diamonds, from Earth',E:'emeralds, from Earth',F:'wolframite, from Vorr',N:'nebulite, from Vorr',A:'glacite, from Cryon',C:'frost crystal, from Cryon'})[k]||k;
 const cryonOpen=()=>(S.wins.alien||0)>=7||S.world==='ice';
@@ -524,7 +526,7 @@ function blastBlocks(x0,x1,y0,y1,all){
   else if(t==='X')extra+=' '+crate(y);
   const k=x+','+y;S.mods[k]='.';dmg.delete(k);n++;
  }
- const ores=Object.keys(got).map(k=>`${got[k]} ${nameOf(k)}`).join(', ');
+ const ores=Object.keys(got).map(k=>oreCount(k,got[k])).join(', ');
  return `${n} blocks destroyed.${hz?` ${hz} pool${hz>1?'s':''} of ${hazName()} wiped out.`:''}${ores?` Collected ${ores}.`:''}${extra}`;
 }
 function dropDown(){let f=0;while(S.y<core()-1&&cell(S.x,S.y+1)==='.'&&!enemyAt(S.x,S.y+1)){S.y++;f++}if(f)sfx.fall(f);return f}
@@ -757,14 +759,14 @@ document.addEventListener('toggle',e=>{if(e.target.id==='sellPick')sellOpen=e.ta
 function openShop(note){refreshArm=false;renderShop(note);openPanel('pShop')}
 function renderShop(note,focusId){
  const t=T(),m=lootMult();let cnt=0;for(const k in S.inv)cnt+=S.inv[k];
- const ore=Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`${S.inv[k]} ${nameOf(k)}`).join(', ')||'nothing yet';
+ const ore=Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>oreCount(k,S.inv[k])).join(', ')||'nothing yet';
  const owned=S.weapons.length?S.weapons.map(wName).join(', '):'none';
  $('shopIn').innerHTML=`
  <h2 tabindex="-1">Shop</h2>
  ${note?`<p class="note" id="shopNote"></p>`:''}
  <p>You have <b>${S.coins} coins</b>. Carrying: ${ore}.</p>
  <div class="row"><button id="b-go" class="pri">Start digging</button><button id="b-sell" ${cnt?'':'disabled'}>Sell all ore${cnt?` for ${oreValue()} coins`:''}</button></div>
- ${cnt?`<details id="sellPick" class="pickbox" ${sellOpen?'open':''}><summary>Choose which ore to sell</summary><fieldset><legend>Check each ore you want to sell</legend>${Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`<label class="chk"><input type="checkbox" id="sel-ore-${k.charCodeAt(0)}" value="${k}"> ${cap(nameOf(k))}: ${S.inv[k]}, worth ${S.inv[k]*Math.round(ORES[k].v*m)} coins${FAB_ORE.has(k)&&cryonOpen()?', used by the fabricator':''}</label>`).join('')}</fieldset><div class="row"><button id="b-sellsel">Sell checked ore</button></div></details>`:''}
+ ${cnt?`<details id="sellPick" class="pickbox" ${sellOpen?'open':''}><summary>Choose which ore to sell</summary><fieldset><legend>Check each ore you want to sell</legend>${Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`<label class="chk"><input type="checkbox" id="sel-ore-${k.charCodeAt(0)}" value="${k}"> ${S.nameFirst?`${cap(nameOf(k))}: ${S.inv[k]}`:`${S.inv[k]} ${nameOf(k)}`}, worth ${S.inv[k]*Math.round(ORES[k].v*m)} coins${FAB_ORE.has(k)&&cryonOpen()?', used by the fabricator':''}</label>`).join('')}</fieldset><div class="row"><button id="b-sellsel">Sell checked ore</button></div></details>`:''}
  <h3>${cap(t.tool)}s</h3><p>You have the ${t.tools[S.pick]}, mining speed ${PICKS[S.pick].p}.</p>
  <div class="list">${tierRows('pick',PICKS,i=>`${t.tools[i]}, mining speed ${PICKS[i].p}, breaks ${hard(PICKS[i].t)}`)}</div>
  <h3>Radar</h3><p>Level ${S.radar+1}: scans ${RADAR[S.radar].n} row${RADAR[S.radar].n>1?'s':''}.</p>
@@ -862,7 +864,7 @@ function renderMenu(){
   <button id="m-voldn">Sound quieter</button>
   <button id="m-help">How to play</button>
  </div>
- <details id="rfMain" class="pickbox" ${rfMainOpen?'open':''}><summary>Radar filtering</summary>
+ <details id="rfMain" class="pickbox" ${rfMainOpen?'open':''}><summary>Filtering</summary>
  <details id="rfOre" class="pickbox" ${rfOpen?'open':''}><summary>Ore, ${rfSel().length?`showing ${rfSel().length} of ${PLANET_ORES[S.world].length}`:'showing all ore'}</summary>
  <fieldset><legend>Check the ores you want the radar to call out on ${T().planet}. With none checked, it calls out every ore. Creatures, hazards, caches and the core are always called out.</legend>
  ${PLANET_ORES[S.world].map(k=>`<label class="chk"><input type="checkbox" class="rf-ore" id="rf-ore-${k.charCodeAt(0)}" value="${k}" ${rfSel().includes(k)?'checked':''}> ${cap(nameOf(k))}, worth ${ORES[k].v}</label>`).join('')}
@@ -871,6 +873,11 @@ function renderMenu(){
  <fieldset><legend>What the radar calls out first</legend>
  <label class="chk"><input type="radio" name="rfh" class="rf-haz" value="c" ${S.hazFirst?'':'checked'}> Living threats first: ${T().enemy.w}s and ${T().enemy.b}s</label>
  <label class="chk"><input type="radio" name="rfh" class="rf-haz" value="h" ${S.hazFirst?'checked':''}> ${cap(hazName())} first</label>
+ </fieldset></details>
+ <details id="rfInv" class="pickbox" ${rfInvOpen?'open':''}><summary>Inventory counting, ${S.nameFirst?'name first':'count first'}</summary>
+ <fieldset><legend>How ore amounts are read, in the shop and when you collect ore</legend>
+ <label class="chk"><input type="radio" name="rfi" class="rf-inv" value="c" ${S.nameFirst?'':'checked'}> Count first, like 40 copper</label>
+ <label class="chk"><input type="radio" name="rfi" class="rf-inv" value="n" ${S.nameFirst?'checked':''}> Name first, like copper 40</label>
  </fieldset></details></details>`;
 }
 function renderWeapons(){
@@ -881,9 +888,12 @@ function renderWeapons(){
 }
 /* radar ore filter, saved per planet; only that planet's ores are listed, most valuable first */
 const PLANET_ORES={earth:['E','D','r','g','v','i','u','c'],alien:['N','F','P','V','M','G','J','I','U','H'],ice:['O','C','A','Y','W','T','S','Q']};
-let rfOpen=false,rfMainOpen=false,rfHazOpen=false;
+let rfOpen=false,rfMainOpen=false,rfHazOpen=false,rfInvOpen=false;
 const rfSel=()=>((S.rf||{})[S.world]||[]).filter(k=>PLANET_ORES[S.world].includes(k));
-document.addEventListener('toggle',e=>{const i=e.target.id;if(i==='rfOre')rfOpen=e.target.open;if(i==='rfMain')rfMainOpen=e.target.open;if(i==='rfHaz')rfHazOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{const i=e.target.id;if(i==='rfOre')rfOpen=e.target.open;if(i==='rfMain')rfMainOpen=e.target.open;if(i==='rfHaz')rfHazOpen=e.target.open;if(i==='rfInv')rfInvOpen=e.target.open},true);
+document.addEventListener('change',e=>{const c=e.target;if(!c.classList||!c.classList.contains('rf-inv'))return;S.nameFirst=c.value==='n';save();
+ const sm=$('rfInv').querySelector('summary');if(sm)sm.textContent=`Inventory counting, ${S.nameFirst?'name first':'count first'}`;
+ say(S.nameFirst?'Ore will be read name first, like copper 40.':'Ore will be read count first, like 40 copper.')});
 document.addEventListener('change',e=>{const c=e.target;if(!c.classList||!c.classList.contains('rf-haz'))return;S.hazFirst=c.value==='h';save();
  const sm=$('rfHaz').querySelector('summary');if(sm)sm.textContent=`Hostile, ${S.hazFirst?`${hazName()} called out first`:'creatures called out first'}`;
  say(S.hazFirst?`Radar will call out ${hazName()} first.`:'Radar will call out creatures first.')});
