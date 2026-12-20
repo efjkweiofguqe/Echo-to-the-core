@@ -419,6 +419,8 @@ function act(dx,dy){
  if(nx<0||nx>=W){sfx.thunk(dx);say('Edge of the world.');return}
  if(ny<0){say('Open sky above. Swipe down to dig.');return}
  const t=cell(nx,ny);
+ /* upgraded Nebula Pickaxe: pressing up into air still reaches 3 blocks up, 3 wide, breaking any rock across the gap */
+ if(t==='.'&&dy<0&&S.pick>=SLUDGE_PICK&&S.upDig){const c=[];for(let d=1;d<=3;d++)for(const xx of [nx-1,nx,nx+1])c.push([xx,S.y-d]);const got=clearCells(c,1);move(nx,ny,dy,got,true);return}
  if(t==='.'){move(nx,ny,dy,'',(dy===0&&sweptBelow.has(nx+','+(ny+1)))||(dy<0&&climb.has(nx+','+ny)));return}
  if(isHaz(t)&&canSludge()){dig(nx,ny,t,dx,dy);return}
  if(isHaz(t)){const k=nx+','+ny;
