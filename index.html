@@ -151,7 +151,7 @@ button:disabled{opacity:.45;cursor:default}
 <script>
 {
 const W=10,KEY='echo-core-save-1';
-const CORE={earth:2000,alien:3000,ice:4000};
+const CORE={earth:2000,alien:3000,ice:4000,fung:6000};
 const core=()=>S?CORE[S.world]||2000:2000;
 const offEarth=()=>S.world!=='earth';
 const nd=y=>Math.round(y*2000/core());
@@ -160,34 +160,44 @@ const cv=$('cv'),ctx=cv.getContext('2d'),zone=$('zone'),live=$('live'),logEl=$('
 
 const THEMES={
  earth:{planet:'Earth',tool:'pickaxe',
-  names:{'.':'open space','#':'world edge',d:'dirt',s:'stone',h:'hard rock',p:'deep rock',m:'magma rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the core',L:'lava',R:'rad sludge',X:'supply crate',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite',U:'voltite',G:'solarium',V:'void diamond',A:'glacite',C:'frost crystal',O:'aurorium',H:'carbonium',I:'ferrox',J:'lunarite',M:'crimsonite',P:'viridium',Q:'blackfrost',S:'glacium',T:'shiverite',W:'frostblood',Y:'polarine',a:'frost rock',b:'glacier rock',e:'cryo rock',f:'absolute zero rock'},
-  enemy:{w:'worm',b:'bat'},
-  tools:['Rusty Pickaxe','Copper Pickaxe','Iron Pickaxe','Steel Pickaxe','Diamond Pickaxe','Core-forged Pickaxe','Starbreaker Pickaxe','Enchanted Emerald Pickaxe','Titan Pickaxe','Neutron Pickaxe','Singularity Pickaxe','Plasma Pick Mark 1','Plasma Pick Mark 2','Plasma Pick Mark 3','Nebula Pickaxe'],
+  names:{'.':'open space','#':'world edge',d:'dirt',s:'stone',h:'hard rock',p:'deep rock',m:'magma rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the core',L:'lava',R:'rad sludge',X:'supply crate',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite',U:'voltite',G:'solarium',V:'void diamond',A:'glacite',C:'frost crystal',O:'aurorium',o:'mossite',t:'rootiron',x:'glowsilver',y:'bloodcap',B:'verdantine',Z:'sporite','1':'mycelium crystal','2':'lumenite','3':'abyssal heart',k:'rootstone',l:'chitin rock',n:'abyssal rock',H:'carbonium',I:'ferrox',J:'lunarite',M:'crimsonite',P:'viridium',Q:'blackfrost',S:'glacium',T:'shiverite',W:'frostblood',Y:'polarine',a:'frost rock',b:'glacier rock',e:'cryo rock',f:'absolute zero rock'},
+  enemy:{w:'worm',b:'bat',T:'Cave Titan'},
+  tools:['Rusty Pickaxe','Copper Pickaxe','Iron Pickaxe','Steel Pickaxe','Diamond Pickaxe','Core-forged Pickaxe','Starbreaker Pickaxe','Enchanted Emerald Pickaxe','Titan Pickaxe','Neutron Pickaxe','Singularity Pickaxe','Plasma Pick Mark 1','Plasma Pick Mark 2','Plasma Pick Mark 3','Nebula Pickaxe','Fungal Pick Mark 1','Fungal Pick Mark 2','Fungal Pick Mark 3'],
   armor:['No armor','Leather Armor','Chain Armor','Plate Armor','Core Armor','Quantum Armor','Uranium Armor'],
   col:{sky:'#79b8d6',sky2:'#cfe7ee',cave:'#1a120d','#':'#050302',d:'#7a4e2d',s:'#6f6a66',h:'#524b56',p:'#3b3242',m:'#5c2a1c',q:'#3a2a22',j:'#2a2230',z:'#15121c',K:'#ffb02e',L:'#ff5a1f',R:'#d8ff00',X:'#a87532',c:'#141414',u:'#e07b39',i:'#dcc6b0',v:'#eef4f7',g:'#ffd23f',r:'#e0245e',D:'#7ff0ff',E:'#2ee66b',grass:'#5fae3e',roof:'#b8402e',wall:'#8a5a34',dark:'0,0,0',e1:'#e58fa0',e2:'#2b2230'}},
  alien:{planet:'Planet Vorr',tool:'laser drill',
-  names:{'.':'open space','#':'world edge',d:'dust',s:'shale',h:'crystal rock',p:'void rock',m:'star rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the alien core',L:'plasma',R:'rad sludge',X:'alien cache',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite',U:'voltite',G:'solarium',V:'void diamond',A:'glacite',C:'frost crystal',O:'aurorium',H:'carbonium',I:'ferrox',J:'lunarite',M:'crimsonite',P:'viridium',Q:'blackfrost',S:'glacium',T:'shiverite',W:'frostblood',Y:'polarine',a:'frost rock',b:'glacier rock',e:'cryo rock',f:'absolute zero rock'},
-  enemy:{w:'burrower',b:'drone'},
-  tools:['Laser Drill Mark 1','Laser Drill Mark 2','Laser Drill Mark 3','Laser Drill Mark 4','Laser Drill Mark 5','Laser Drill Mark 6','Laser Drill Mark 7','Emerald Laser Drill','Laser Drill Mark 8','Laser Drill Mark 9','Laser Drill Mark 10','Plasma Pick Mark 1','Plasma Pick Mark 2','Plasma Pick Mark 3','Nebula Pickaxe'],
+  names:{'.':'open space','#':'world edge',d:'dust',s:'shale',h:'crystal rock',p:'void rock',m:'star rock',q:'titan rock',j:'neutron rock',z:'singularity rock',K:'the alien core',L:'plasma',R:'rad sludge',X:'alien cache',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite',U:'voltite',G:'solarium',V:'void diamond',A:'glacite',C:'frost crystal',O:'aurorium',o:'mossite',t:'rootiron',x:'glowsilver',y:'bloodcap',B:'verdantine',Z:'sporite','1':'mycelium crystal','2':'lumenite','3':'abyssal heart',k:'rootstone',l:'chitin rock',n:'abyssal rock',H:'carbonium',I:'ferrox',J:'lunarite',M:'crimsonite',P:'viridium',Q:'blackfrost',S:'glacium',T:'shiverite',W:'frostblood',Y:'polarine',a:'frost rock',b:'glacier rock',e:'cryo rock',f:'absolute zero rock'},
+  enemy:{w:'burrower',b:'drone',T:'Cave Titan'},
+  tools:['Laser Drill Mark 1','Laser Drill Mark 2','Laser Drill Mark 3','Laser Drill Mark 4','Laser Drill Mark 5','Laser Drill Mark 6','Laser Drill Mark 7','Emerald Laser Drill','Laser Drill Mark 8','Laser Drill Mark 9','Laser Drill Mark 10','Plasma Pick Mark 1','Plasma Pick Mark 2','Plasma Pick Mark 3','Nebula Pickaxe','Fungal Pick Mark 1','Fungal Pick Mark 2','Fungal Pick Mark 3'],
   armor:['No suit','Flex Suit','Alloy Suit','Plasma Suit','Void Suit','Quantum Armor','Uranium Armor'],
   col:{sky:'#2b0f45',sky2:'#6b2f8f',cave:'#0d0a1a','#':'#020106',d:'#6a4a8c',s:'#3e4d70',h:'#2f5f6b',p:'#2a2450',m:'#4a1d5e',q:'#1d4a5a',j:'#3a1d6a',z:'#140a2a',K:'#3dffd2',L:'#b6ff3b',R:'#e6ff00',X:'#3dd6c4',c:'#f2f7a1',u:'#4fa3ff',i:'#c7d1ff',v:'#ffffff',g:'#ffb84d',r:'#ff3d9a',D:'#9b7bff',E:'#5dffb0',F:'#e8b04a',N:'#ff7af0',U:'#4fa3ff',G:'#ffb84d',V:'#9b7bff',H:'#f2f7a1',I:'#c7d1ff',J:'#ffffff',M:'#ff3d9a',P:'#5dffb0',grass:'#3dffd2',roof:'#3dd6c4',wall:'#3e4d70',dark:'8,0,20',e1:'#7dff8a',e2:'#9aa7c7'}},
  ice:{planet:'Cryon',tool:'plasma pick',
-  names:{'.':'open space','#':'world edge',d:'snow',s:'ice shale',h:'packed ice',p:'deep ice',m:'black ice',q:'titan rock',j:'neutron rock',z:'singularity rock',a:'frost rock',b:'glacier rock',e:'cryo rock',f:'absolute zero rock',K:'the frozen core',L:'frozen crack',R:'rad sludge',X:'frost cache',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite',U:'voltite',G:'solarium',V:'void diamond',A:'glacite',C:'frost crystal',O:'aurorium',H:'carbonium',I:'ferrox',J:'lunarite',M:'crimsonite',P:'viridium',Q:'blackfrost',S:'glacium',T:'shiverite',W:'frostblood',Y:'polarine'},
-  enemy:{w:'ice crawler',b:'frost wraith'},
-  tools:['Laser Drill Mark 1','Laser Drill Mark 2','Laser Drill Mark 3','Laser Drill Mark 4','Laser Drill Mark 5','Laser Drill Mark 6','Laser Drill Mark 7','Emerald Laser Drill','Laser Drill Mark 8','Laser Drill Mark 9','Laser Drill Mark 10','Plasma Pick Mark 1','Plasma Pick Mark 2','Plasma Pick Mark 3','Nebula Pickaxe'],
+  names:{'.':'open space','#':'world edge',d:'snow',s:'ice shale',h:'packed ice',p:'deep ice',m:'black ice',q:'titan rock',j:'neutron rock',z:'singularity rock',a:'frost rock',b:'glacier rock',e:'cryo rock',f:'absolute zero rock',K:'the frozen core',L:'frozen crack',R:'rad sludge',X:'frost cache',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite',U:'voltite',G:'solarium',V:'void diamond',A:'glacite',C:'frost crystal',O:'aurorium',o:'mossite',t:'rootiron',x:'glowsilver',y:'bloodcap',B:'verdantine',Z:'sporite','1':'mycelium crystal','2':'lumenite','3':'abyssal heart',k:'rootstone',l:'chitin rock',n:'abyssal rock',H:'carbonium',I:'ferrox',J:'lunarite',M:'crimsonite',P:'viridium',Q:'blackfrost',S:'glacium',T:'shiverite',W:'frostblood',Y:'polarine'},
+  enemy:{w:'ice crawler',b:'frost wraith',T:'Cave Titan'},
+  tools:['Laser Drill Mark 1','Laser Drill Mark 2','Laser Drill Mark 3','Laser Drill Mark 4','Laser Drill Mark 5','Laser Drill Mark 6','Laser Drill Mark 7','Emerald Laser Drill','Laser Drill Mark 8','Laser Drill Mark 9','Laser Drill Mark 10','Plasma Pick Mark 1','Plasma Pick Mark 2','Plasma Pick Mark 3','Nebula Pickaxe','Fungal Pick Mark 1','Fungal Pick Mark 2','Fungal Pick Mark 3'],
   armor:['No suit','Thermal Suit','Insulated Suit','Heated Suit','Cryo Suit','Quantum Armor','Uranium Armor'],
-  col:{sky:'#bfe6ff',sky2:'#eef8ff',cave:'#0a1622','#':'#02060a',d:'#e8f2f8',s:'#9fb8c8',h:'#7aa6c4',p:'#4f7c9e',m:'#2c4a66',a:'#6fa8c8',b:'#4c86b0',e:'#2f5f8a',f:'#16304c',K:'#9ff4ff',L:'#5fd0ff',R:'#e6ff00',X:'#bfe9ff',c:'#1a1a1a',i:'#c7d1ff',v:'#ffffff',r:'#ff3d6a',E:'#5dffb0',A:'#7ff7ff',C:'#d6f0ff',O:'#ff9cf2',Q:'#1a1a1a',S:'#c7d1ff',T:'#ffffff',W:'#ff3d6a',Y:'#5dffb0',grass:'#eaf6ff',roof:'#5fa8d8',wall:'#9fb8c8',dark:'0,8,20',e1:'#bdefff',e2:'#e8f4ff'}}
+  col:{sky:'#bfe6ff',sky2:'#eef8ff',cave:'#0a1622','#':'#02060a',d:'#e8f2f8',s:'#9fb8c8',h:'#7aa6c4',p:'#4f7c9e',m:'#2c4a66',a:'#6fa8c8',b:'#4c86b0',e:'#2f5f8a',f:'#16304c',K:'#9ff4ff',L:'#5fd0ff',R:'#e6ff00',X:'#bfe9ff',c:'#1a1a1a',i:'#c7d1ff',v:'#ffffff',r:'#ff3d6a',E:'#5dffb0',A:'#7ff7ff',C:'#d6f0ff',O:'#ff9cf2',Q:'#1a1a1a',S:'#c7d1ff',T:'#ffffff',W:'#ff3d6a',Y:'#5dffb0',grass:'#eaf6ff',roof:'#5fa8d8',wall:'#9fb8c8',dark:'0,8,20',e1:'#bdefff',e2:'#e8f4ff'}},
+ fung:{planet:'Fungara',tool:'fungal pick',
+  names:{'.':'open space','#':'world edge',d:'moss',s:'spongy loam',h:'fungal stone',p:'deep fungal stone',m:'black stone',q:'titan rock',j:'neutron rock',z:'singularity rock',a:'frost rock',b:'glacier rock',e:'cryo rock',f:'absolute zero rock',K:'the glowing core',L:'toxic spore pool',R:'rad sludge',X:'spore cache',c:'coal',u:'copper',i:'iron',v:'silver',g:'gold',r:'ruby',D:'diamond',E:'emerald',F:'wolframite',N:'nebulite',U:'voltite',G:'solarium',V:'void diamond',A:'glacite',C:'frost crystal',O:'aurorium',o:'mossite',t:'rootiron',x:'glowsilver',y:'bloodcap',B:'verdantine',Z:'sporite','1':'mycelium crystal','2':'lumenite','3':'abyssal heart',k:'rootstone',l:'chitin rock',n:'abyssal rock',H:'carbonium',I:'ferrox',J:'lunarite',M:'crimsonite',P:'viridium',Q:'blackfrost',S:'glacium',T:'shiverite',W:'frostblood',Y:'polarine'},
+  enemy:{w:'spore crawler',b:'glow moth',T:'Cave Titan'},
+  tools:['Laser Drill Mark 1','Laser Drill Mark 2','Laser Drill Mark 3','Laser Drill Mark 4','Laser Drill Mark 5','Laser Drill Mark 6','Laser Drill Mark 7','Emerald Laser Drill','Laser Drill Mark 8','Laser Drill Mark 9','Laser Drill Mark 10','Plasma Pick Mark 1','Plasma Pick Mark 2','Plasma Pick Mark 3','Nebula Pickaxe','Fungal Pick Mark 1','Fungal Pick Mark 2','Fungal Pick Mark 3'],
+  armor:['No suit','Moss Suit','Spore Suit','Chitin Suit','Myco Suit','Quantum Armor','Uranium Armor'],
+  col:{sky:'#2b1a3d',sky2:'#4a2d63',cave:'#120a1a','#':'#050208',d:'#4f7d3a',s:'#6b5a45',h:'#5a4a6b',p:'#43355a',m:'#2c2240',k:'#3d2d5c',l:'#2d2148',n:'#1c1430',K:'#d6ff6b',L:'#9bff3d',R:'#e6ff00',X:'#f0c2ff',o:'#1a1a1a',t:'#c7d1ff',x:'#ffffff',y:'#ff3d6a',B:'#5dffb0',Z:'#c38bff',1:'#8affd6',2:'#fff27a',3:'#ff4f9a',grass:'#6fae4a',roof:'#8a5fb0',wall:'#6b5a45',dark:'10,0,20',e1:'#c38bff',e2:'#f5d6ff'}}
 };
-const BASE={d:{hp:2,t:1},s:{hp:4,t:1},h:{hp:7,t:2},p:{hp:11,t:3},m:{hp:16,t:4},q:{hp:36,t:5},j:{hp:52,t:6},z:{hp:72,t:7},R:{hp:20,t:1},L:{hp:20,t:1},a:{hp:104,t:8},b:{hp:144,t:9},e:{hp:200,t:10},f:{hp:272,t:11},K:{hp:5,t:1},X:{hp:3,t:1}};
-const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045,no:'ice'},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1400,p:.032},g:{v:50,a:800,b:1999,p:.026,no:'ice'},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1375,b:1999,p:.015,no:'ice'},E:{v:240,a:1750,b:1999,p:.018},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1},N:{v:500,a:2750,b:2999,p:.009,w:'alien',raw:1},
+const BASE={d:{hp:2,t:1},s:{hp:4,t:1},h:{hp:7,t:2},p:{hp:11,t:3},m:{hp:16,t:4},q:{hp:36,t:5},j:{hp:52,t:6},z:{hp:72,t:7},R:{hp:20,t:1},L:{hp:20,t:1},a:{hp:104,t:8},b:{hp:144,t:9},e:{hp:200,t:10},f:{hp:272,t:11},k:{hp:360,t:12},l:{hp:480,t:13},n:{hp:640,t:14},K:{hp:5,t:1},X:{hp:3,t:1}};
+const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045,no:['ice','fung']},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1400,p:.032},g:{v:50,a:800,b:1999,p:.026,no:['ice','fung']},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1375,b:1999,p:.015,no:['ice','fung']},E:{v:240,a:1750,b:1999,p:.018},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1},N:{v:500,a:2750,b:2999,p:.009,w:'alien',raw:1},
  /* Vorr's own versions of copper, gold and diamond (same value, different ore) */
  H:{v:3,a:1,b:0,p:0,w:'alien'},I:{v:14,a:1,b:0,p:0,w:'alien'},J:{v:28,a:1,b:0,p:0,w:'alien'},M:{v:90,a:1,b:0,p:0,w:'alien'},P:{v:240,a:1,b:0,p:0,w:'alien'},
+ o:{v:3,a:1,b:0,p:0,w:'fung'},t:{v:14,a:1,b:0,p:0,w:'fung'},x:{v:28,a:1,b:0,p:0,w:'fung'},y:{v:90,a:1,b:0,p:0,w:'fung'},B:{v:240,a:1,b:0,p:0,w:'fung'},
+ /* Fungara ores, by real depth */
+ Z:{v:700,a:2500,b:5999,p:.014,w:'fung',raw:1},1:{v:900,a:4000,b:5999,p:.011,w:'fung',raw:1},2:{v:1200,a:5000,b:5999,p:.009,w:'fung',raw:1},3:{v:2000,a:5700,b:5999,p:.004,w:'fung',raw:1},
  Q:{v:3,a:1,b:0,p:0,w:'ice'},S:{v:14,a:1,b:0,p:0,w:'ice'},T:{v:28,a:1,b:0,p:0,w:'ice'},W:{v:90,a:1,b:0,p:0,w:'ice'},Y:{v:240,a:1,b:0,p:0,w:'ice'},
  U:{v:7,a:1,b:0,p:0,w:'alien'},G:{v:50,a:1,b:0,p:0,w:'alien'},V:{v:160,a:1,b:0,p:0,w:'alien'},
  /* Cryon ores, by real depth */
  A:{v:600,a:3000,b:3999,p:.014,w:'ice',raw:1},C:{v:750,a:3600,b:3999,p:.01,w:'ice',raw:1},O:{v:1000,a:3850,b:3999,p:.01,w:'ice',raw:1}};
 const PICKS=[{p:1,t:1,c:0},{p:2,t:1,c:150},{p:3,t:2,c:600},{p:5,t:3,c:2000},{p:8,t:4,c:6000},{p:13,t:4,c:15000,k:1},{p:20,t:4,c:22000,k:3},{p:30,t:4,c:45000,w:'earth'},{p:45,t:5,c:12000,w:'alien'},{p:65,t:6,c:24000,w:'alien'},{p:90,t:7,c:48000,w:'alien'},
- {p:130,t:8,c:60000,w:'ice'},{p:180,t:9,c:90000,w:'ice'},{p:250,t:10,c:135000,w:'ice'},{p:340,t:11,c:0,w:'ice',craft:1,sludge:1}];
+ {p:130,t:8,c:60000,w:'ice'},{p:180,t:9,c:90000,w:'ice'},{p:250,t:10,c:135000,w:'ice'},{p:340,t:11,c:0,w:'ice',craft:1,sludge:1},
+ {p:450,t:12,c:300000,w:'fung'},{p:600,t:13,c:450000,w:'fung'},{p:800,t:14,c:600000,w:'fung'}];
 const RADAR=[{n:1,c:0},{n:2,c:300},{n:3,c:1200},{n:5,c:4000,k:1},{n:8,c:12000,k:3},{n:12,c:25000,k:4}];
 const ARMOR=[{r:0,c:0},{r:.1,c:400},{r:.2,c:1500},{r:.35,c:5000,k:1},{r:.5,c:14000,k:2},{r:.65,c:25000},{r:.7,c:0,craft:1,w:'ice'}];
 const FIRE=[{r:0,c:0},{r:.3,c:500},{r:.55,c:2500},{r:.8,c:8000},{r:.9,c:24000}];
@@ -232,9 +242,12 @@ const UPDIG_COST=100000;
 /* Frost Lantern: crafted on Cryon; while carried and switched on, the radar scans 20 rows */
 const LANTERN_RECIPE={v:50,F:30,A:40,C:20},LANTERN_ROWS=20;
 const BOOTS_RECIPE={F:60,N:15,C:30,O:6,R:40};
+/* Titan Tracker: crafted on Fungara; hums within 25 blocks of the Cave Titan's cave, louder as you get closer */
+const TRACKER_RECIPE={Z:40,1:15,A:30,N:10,F:40},TRACKER_RANGE=25;
+const trackerOn=()=>S.tracker&&!S.trackerStow&&S.trackerOn!==false;
 const SWORD_RECIPE={plasma:200,D:70,A:50,N:25,C:20};
 const lanternOn=()=>S.lantern&&!S.lanternStow&&S.lanternOn!==false;
-const FAB_ORE=new Set([...Object.keys(BOOTS_RECIPE),...Object.keys(SWORD_RECIPE),...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
+const FAB_ORE=new Set([...Object.keys(TRACKER_RECIPE),...Object.keys(BOOTS_RECIPE),...Object.keys(SWORD_RECIPE),...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
 const SLUDGE_PICK=PICKS.findIndex(p=>p.sludge);
 const canSludge=()=>S.pick>=SLUDGE_PICK;
 /* mined hazard blocks are kept as materials, by planet: lava, plasma, frozen cracks and rad sludge */
@@ -244,7 +257,7 @@ function takeHaz(t){const k=hazMat(t);S.mats[k]=(S.mats[k]||0)+1;return k}
 const oreCount=(k,n,capit)=>S.nameFirst?`${capit?cap(nameOf(k)):nameOf(k)} ${n}`:`${n} ${nameOf(k)}`;
 const MATS=['R','lava','plasma','crack'];
 const matHave=k=>MATS.includes(k)?(S.mats&&S.mats[k])||0:S.inv[k]||0;
-const matName=k=>({R:'rad sludge, from Vorr',u:'copper, from Earth',g:'gold, from Earth',D:'diamonds, from Earth',E:'emeralds, from Earth',F:'wolframite, from Vorr',N:'nebulite, from Vorr',plasma:'plasma, from Vorr',A:'glacite, from Cryon',C:'frost crystal, from Cryon',O:'aurorium, from Cryon',v:'silver, from Earth'})[k]||k;
+const matName=k=>({R:'rad sludge, from Vorr',u:'copper, from Earth',g:'gold, from Earth',D:'diamonds, from Earth',E:'emeralds, from Earth',F:'wolframite, from Vorr',N:'nebulite, from Vorr',plasma:'plasma, from Vorr',Z:'sporite, from Fungara',1:'mycelium crystal, from Fungara',A:'glacite, from Cryon',C:'frost crystal, from Cryon',O:'aurorium, from Cryon',v:'silver, from Earth'})[k]||k;
 const cryonOpen=()=>(S.wins.alien||0)>=7||S.world==='ice';
 const itemCount=k=>k==='pack'?S.packs:(S[k]||0);
 const itemName=k=>(ITEMS.find(i=>i.k===k)||ITEMS[0]).n;
@@ -258,17 +271,17 @@ const nameOf=t=>T().names[t]||t;
 const wi=()=>S.world==='earth'?0:1;
 const wName=id=>WEAP[id].n[wi()];
 const trips=()=>S.wins[S.world]||0;
-const totalWins=()=>S.wins.earth+S.wins.alien+(S.wins.ice||0);
-const WMULT={earth:1,alien:1.5,ice:2};
+const totalWins=()=>S.wins.earth+S.wins.alien+(S.wins.ice||0)+(S.wins.fung||0);
+const WMULT={earth:1,alien:1.5,ice:2,fung:2.5};
 const diff=()=>WMULT[S.world]*(1+.35*trips());
 const lootMult=()=>WMULT[S.world]*(1+.25*trips());
 const newSeed=()=>(Math.random()*2147483647)|0;
-const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],wr:{},up:{},tnt:0,stnt:0,abio:0,amat:0,usel:'pack',tool:0,packs:0,wins:{earth:0,alien:0,ice:0},mats:{},ncore:0,world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
+const fresh=()=>({coins:0,inv:{},pick:0,radar:0,armor:0,fire:0,health:0,weapons:[],stowed:[],wr:{},up:{},tnt:0,stnt:0,abio:0,amat:0,usel:'pack',tool:0,packs:0,wins:{earth:0,alien:0,ice:0,fung:0},mats:{},ncore:0,world:'earth',seed:newSeed(),x:4,y:0,hp:MAXHP,mods:{},voice:'sr',vol:.8,deep:0});
 
 /* ---------- world ---------- */
 function h(a,b,c){let n=(S.seed|0)^Math.imul(a+1000,374761393)^Math.imul(b+7,668265263)^Math.imul(c+3,1442695041);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;n=Math.imul(n,2246822519);n^=n>>>13;return (n>>>0)/4294967296}
 function vn(fx,fy){const ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);const a=h(ix,iy,7),b=h(ix+1,iy,7),c=h(ix,iy+1,7),d=h(ix+1,iy+1,7);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}
-const baseKey=y=>{if(S&&S.world==='alien'&&y>=2000)return y<2333?'q':y<2666?'j':'z';if(S&&S.world==='ice'&&y>=2500)return y<2875?'a':y<3250?'b':y<3625?'e':'f';y=nd(y);return y<12?'d':y<400?'s':y<900?'h':y<1500?'p':'m'};
+const baseKey=y=>{if(S&&S.world==='alien'&&y>=2000)return y<2333?'q':y<2666?'j':'z';if(S&&S.world==='ice'&&y>=2500)return y<2875?'a':y<3250?'b':y<3625?'e':'f';if(S&&S.world==='fung'&&y>=4200)return y<4800?'k':y<5400?'l':'n';y=nd(y);return y<12?'d':y<400?'s':y<900?'h':y<1500?'p':'m'};
 function baseAt(x,y){if(y<12)return'd';if(y<40)return h(x,y,5)<.5?'d':'s';return baseKey(y)}
 /* ore veins: diamonds come in small veins of 2 to 4, rubies in bigger veins of 5 to 8 */
 const VD=1/2.65,VR=1/4.7;
@@ -276,7 +289,7 @@ const D8=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
 const R24=[];for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)if(a||b)R24.push([a,b]);
 function inVein(cx,cy,idx,salt,list,base,extra){const n=base+Math.floor(h(cx,cy,salt)*extra);for(let i=0;i<n;i++)if(Math.floor(h(cx,cy,salt+1+i)*list.length)===idx)return true;return false}
 /* every planet names its ores differently: Vorr and Cryon get their own versions */
-const OREMAP={alien:{u:'U',g:'G',D:'V',c:'H',i:'I',v:'J',r:'M',E:'P'},ice:{c:'Q',i:'S',v:'T',r:'W',E:'Y'}};
+const OREMAP={alien:{u:'U',g:'G',D:'V',c:'H',i:'I',v:'J',r:'M',E:'P'},ice:{c:'Q',i:'S',v:'T',r:'W',E:'Y'},fung:{c:'o',i:'t',v:'x',r:'y',E:'B'}};
 const genCache=new Map();let genKey='';
 function gen(x,y){const key=S.seed+'|'+S.world;if(key!==genKey){genCache.clear();genKey=key}const ck=x+','+y;let v=genCache.get(ck);if(v===undefined){v=gen0(x,y);v=(OREMAP[S.world]||{})[v]||v;genCache.set(ck,v)}return v}
 function gen0(x,y){
@@ -291,11 +304,11 @@ function rollCell(x,y){
  if(y===core())return'K';
  const yn=nd(y);
  /* Earth: few, big caves. Vorr and Cryon: many small ones */
- if(y>6&&(S.world==='earth'?vn(x/10,y/14)>.78-yn*.00004:vn(x/2.6,y/3.2)>.74-yn*.00004))return'.';
+ if(y>6&&(S.world==='earth'?vn(x/10,y/14)>.78-yn*.00004:S.world==='fung'?vn(x/14,y/22)>.74-yn*.00002:vn(x/2.6,y/3.2)>.74-yn*.00004))return'.';
  if(yn>100&&h(x,y,1)<Math.min(.03,.004+yn*.000015)*(S.world==='earth'?1:.4))return(S.world==='alien'&&y>=1800)?'R':'L';
  if(y>15&&h(x,y,2)<.0025)return'X';
  const r=h(x,y,3);let acc=0;
- for(const k of'OCANFEDrgvuic'){const o=ORES[k];if((o.w&&o.w!==S.world)||o.no===S.world)continue;const yy=o.raw?y:yn;if(yy>=o.a&&yy<=o.b){acc+=(o.p+((k==='v'||k==='g')&&yn>1000&&yn<=1300?.02:0)+(k==='r'&&yn>1400&&yn<=1600?.032:0))*(yn>=1500?1.4:1)*(k==='D'?VD:k==='r'?VR:1);if(r<acc)return k}}
+ for(const k of'321ZOCANFEDrgvuic'){const o=ORES[k];if((o.w&&o.w!==S.world)||(o.no&&o.no.includes(S.world)))continue;const yy=o.raw?y:yn;if(yy>=o.a&&yy<=o.b){acc+=(o.p+((k==='v'||k==='g')&&yn>1000&&yn<=1300?.02:0)+(k==='r'&&yn>1400&&yn<=1600?.032:0))*(yn>=1500?1.4:1)*(k==='D'?VD:k==='r'?VR:1);if(r<acc)return k}}
  return baseAt(x,y);
 }
 function cell(x,y){if(x<0||x>=W||y>core())return'#';if(y<=0)return'.';const k=x+','+y;return k in S.mods?S.mods[k]:gen(x,y)}
@@ -367,6 +380,8 @@ const sfx={
  warn(){if(play('warn',{v:.6}))return;tone(440,.14,{type:'square',v:.1});tone(330,.2,{type:'square',v:.1,at:.16})},
  ping(){if(play('radar',{v:.55}))return;tone(1200,.22,{v:.14,to:1900});tone(1900,.4,{v:.05,at:.22})},
  enemy(k,pan,dist){const v=.4/(1+dist*.55);
+  if(k==='T'){if(play('rumble',{v:Math.min(1.5,2/(1+dist*.3)),pan,rate:.45}))play('burrower',{v:Math.min(1.4,1.6/(1+dist*.3)),pan,rate:.35,at:.15});else tone(45,1,{type:'sawtooth',v:.3/(1+dist*.3),pan,to:35});return}
+  if(S.world==='fung'){if(play(k==='w'?'worm':'wings',{v:k==='w'?Math.min(1.4,.75/(1+dist*.35))*3:v*2.2,pan,rate:k==='w'?rr(.7,.85):rr(1.3,1.5)}))return;tone(k==='w'?120:1100,.3,{type:'triangle',v:v*.25,pan});return}
   if(S.world==='ice'){if(play(k==='w'?'burrower':'drone',{v:k==='w'?Math.min(1.4,.75/(1+dist*.35))*3:v*2,pan,rate:k==='w'?rr(.55,.7):rr(.5,.6)})){if(k==='b')play('wings',{v:v*1.1,pan,at:.1,rate:rr(.6,.8)});return}
    tone(k==='w'?90:900,.45,{type:'triangle',v:v*.25,pan,to:k==='w'?70:700});return}
   if(S.world==='alien'){if(play(k==='w'?'burrower':'drone',{v:k==='w'?Math.min(1.4,.75/(1+dist*.35))*3:v*2,pan,rate:rr(.85,1.1)}))return;
@@ -551,7 +566,7 @@ function fire(id,dx,dy,pre=''){
 function hitEnemy(e,d,pre=''){
  e.hp-=d;const pan=(e.x-S.x)*.6;sfx.hitE(pan);
  const nm=T().enemy[e.k];
- if(e.hp<=0){enemies=enemies.filter(z=>z!==e);const c=Math.round((e.k==='w'?8:6)*lootMult()*(1+e.y/400));S.coins+=c;sfx.kill(pan);say(pre+`${cap(nm)} defeated. Plus ${c} coins.`);hud()}
+ if(e.hp<=0){enemies=enemies.filter(z=>z!==e);const c=killCoins(e);S.coins+=c;sfx.kill(pan);say(pre+`${cap(nm)} defeated.${c&&e.k!=='T'?` Plus ${c} coins.`:''}`);hud()}
  else say(pre+`Hit ${nm}.`);
 }
 function crate(y){
@@ -596,7 +611,22 @@ function uraniumPulse(){if(S.armor<URANIUM)return'';let h=0,k=0,c=0;
  for(const e of enemies.slice())if(Math.abs(e.x-S.x)<=2&&Math.abs(e.y-S.y)<=2){h++;e.hp-=70;if(e.hp<=0){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}}
  if(!h)return'';S.coins+=c;play('zap',{v:.9,rate:.6});
  return`. Uranium pulse hits ${h} creature${h>1?'s':''}${k?`, ${k} defeated, plus ${c} coins`:''}`}
-const killCoins=e=>Math.round((e.k==='w'?8:6)*lootMult()*(1+e.y/400));
+const killCoins=e=>e.k==='T'?titanLoot(e):Math.round((e.k==='w'?8:6)*lootMult()*(1+e.y/400));
+/* Cave Titan: about one per Fungara world, sleeping in a big cave */
+const TITAN_ORES=['E','F','N','A','C','O'];
+let titanCache={seed:null,site:null};
+function titanSite(){
+ if(S.world!=='fung')return null;
+ if(titanCache.seed===S.seed)return titanCache.site;
+ let best=null,bv=2;
+ for(let y=800;y<5900;y++){let open=0;for(let x=0;x<W;x++)if(gen(x,y)==='.')open++;if(open<6)continue;
+  for(let x=0;x<W;x++){if(gen(x,y)!=='.'||!isSolid(gen(x,y+1)))continue;const v=h(x,y,4242);if(v<bv){bv=v;best={x,y}}}}
+ titanCache={seed:S.seed,site:best};return best}
+const titanDead=()=>S.tkSeed===S.seed;
+function titanLoot(e){S.tkSeed=S.seed;sfx.win();
+ if(Math.random()<.5){setTimeout(()=>{say('The Cave Titan dropped 1,000 coins!');save(true)},700);return 1000}
+ const k=TITAN_ORES[Math.floor(Math.random()*TITAN_ORES.length)];S.inv[k]=(S.inv[k]||0)+40;
+ setTimeout(()=>{say(`The Cave Titan dropped 40 ${nameOf(k)}!`);save(true)},700);return 0}
 function blastBlocks(x0,x1,y0,y1,all){
  let n=0,hz=0;const got={};let extra='';
  for(let y=Math.max(1,y0);y<=y1&&y<core();y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){
@@ -698,7 +728,8 @@ function radar(){
 }
 
 /* ---------- enemies ---------- */
-function addEnemy(k,x,y){const d=diff()*(1+y/1500);enemies.push({k,x,y,hp:(k==='w'?7:4)*d*(offEarth()?1.5:1),dm:(k==='w'?9:6)*d,iv:(k==='w'?1500:850)/Math.min(1.8,Math.sqrt(diff()))*(k==='b'&&offEarth()?1.5:1),nx:0,at:0,snd:0})}
+function addEnemy(k,x,y){const d=diff()*(1+y/1500);
+ if(k==='T'){enemies.push({k,x,y,hp:Math.min(500,300*(1+.2*trips())),dm:18*d,iv:4000,nx:0,at:0,snd:0});return}enemies.push({k,x,y,hp:(k==='w'?7:4)*d*(offEarth()?1.5:1),dm:(k==='w'?9:6)*d,iv:(k==='w'?1500:850)/Math.min(1.8,Math.sqrt(diff()))*(k==='b'&&offEarth()?1.5:1),nx:0,at:0,snd:0})}
 function spawnAhead(){
  while(spawnedTo<S.y+12&&spawnedTo<core()-1){
   const y=++spawnedTo;if(y<10)continue;
@@ -710,6 +741,7 @@ function spawnAhead(){
   const near=()=>enemies.filter(e=>Math.abs(e.y-y)<15).length<cap&&!enemies.some(e=>Math.abs(e.y-y)<gap);
   if(floor.length&&near()&&Math.random()<(.03+nd(y)/2000*.09)*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
   if(open.length&&near()&&Math.random()<.18)addEnemy('b',open[Math.floor(Math.random()*open.length)],y);
+  const ts=titanSite();if(ts&&ts.y===y&&!titanDead()&&!enemies.some(e=>e.k==='T'))addEnemy('T',ts.x,ts.y);
   /* Earth has few caves, so some creatures sit trapped in one-block pockets of air inside the rock */
   if(!off&&near()&&Math.random()<.07){const sol=[];for(let i=0;i<W;i++){const t=cell(i,y);if(isSolid(t)&&!ORES[t]&&t!=='X'&&t!=='K'&&!enemyAt(i,y)&&!(i===S.x&&Math.abs(y-S.y)<3))sol.push(i)}
    if(sol.length){const px=sol[Math.floor(Math.random()*sol.length)];S.mods[px+','+y]='.';dmg.delete(px+','+y);addEnemy(Math.random()<.6?'w':'b',px,y)}}
@@ -718,13 +750,13 @@ function spawnAhead(){
 }
 const dirFrom=e=>e.x<S.x?'the left':e.x>S.x?'the right':e.y<S.y?'above':'below';
 function stepEnemy(e,dx,dy){
- const opts=[];if(dx)opts.push([Math.sign(dx),0]);if(dy&&e.k!=='w')opts.push([0,Math.sign(dy)]);
+ const opts=[];if(dx)opts.push([Math.sign(dx),0]);if(dy&&e.k==='b')opts.push([0,Math.sign(dy)]);
  if(Math.abs(dy)>Math.abs(dx))opts.reverse();
  for(const[a,b]of opts){const tx=e.x+a,ty=e.y+b;
   if(tx<0||tx>=W||ty<1||ty>=core())continue;
   if(enemyAt(tx,ty)||(tx===S.x&&ty===S.y))continue;
   const t=cell(tx,ty);
-  if(t==='.'&&(e.k!=='w'||isSolid(cell(tx,ty+1)))){e.x=tx;e.y=ty;return}
+  if(t==='.'&&(e.k==='b'||isSolid(cell(tx,ty+1)))){e.x=tx;e.y=ty;return}
  }
 }
 let killedBy='';
@@ -747,25 +779,36 @@ function win(){
  FIRE.forEach((p,i)=>{if(p.k===tw)un.push(`Fire resistance level ${i}`)});
  if(un.length)m+=` New in the shop: ${un.join(', ')}.`;
  if(S.world==='earth'&&n===5)m+=` You unlocked ${THEMES.alien.planet}! Open the menu to travel there.`;
+ if(S.world==='ice'&&n===10)m+=` You unlocked ${THEMES.fung.planet}, a world of giant mushroom caves! Open the menu to travel there.`;
  if(S.world==='alien'&&n===7)m+=` You unlocked ${THEMES.ice.planet}, a frozen moon! Open the menu to travel there.`;
  save();openShop(m);
 }
 
 /* ---------- loop ---------- */
+let trackT=0;
+function trackerTick(now){
+ if(!trackerOn()||S.world!=='fung'||titanDead()||now<trackT)return;
+ const t=titanSite();if(!t)return;
+ const live=enemies.find(e=>e.k==='T'),tx=live?live.x:t.x,ty=live?live.y:t.y;
+ const d=Math.hypot(tx-S.x,ty-S.y);if(d>TRACKER_RANGE){trackT=now+500;return}
+ const c=1-d/TRACKER_RANGE,pan=Math.max(-1,Math.min(1,(tx-S.x)/4));
+ tone(220+c*220,.18,{type:'sine',v:.05+.35*c,pan});tone(110+c*110,.18,{type:'triangle',v:.03+.2*c,pan});
+ trackT=now+1400-c*1150}
 function tick(){
  if(!S||paused)return;
  const now=performance.now();
+ trackerTick(now);
  for(const e of enemies.slice()){
   const dx=S.x-e.x,dy=S.y-e.y,dist=Math.abs(dx)+Math.abs(dy);
   if(Math.abs(dy)>10)continue;
   if(now>=e.snd&&dist<=6){e.snd=now+1300+Math.random()*600;sfx.enemy(e.k,(e.x-S.x)/4,dist)}
   /* carrying the Plasma Sword: it cuts down any creature the moment it could attack, so it never hurts you */
-  if(dist===1&&now>=e.at&&carried().includes('sword')){enemies=enemies.filter(z=>z!==e);const c=killCoins(e);S.coins+=c;sfx.gun('sword',Math.max(-1,Math.min(1,e.x-S.x)));say(`Plasma Sword cuts down the ${T().enemy[e.k]} ${dirFrom(e)}. Plus ${c} coins.`);hud();continue}
+  if(dist===1&&now>=e.at&&carried().includes('sword')&&e.k!=='T'){enemies=enemies.filter(z=>z!==e);const c=killCoins(e);S.coins+=c;sfx.gun('sword',Math.max(-1,Math.min(1,e.x-S.x)));say(`Plasma Sword cuts down the ${T().enemy[e.k]} ${dirFrom(e)}. Plus ${c} coins.`);hud();continue}
   if(dist===1){if(now>=e.at){e.at=now+(S.world==='earth'?3500:2500);hurt(e.dm*(1-ARMOR[S.armor].r),`${cap(T().enemy[e.k])} attacks from ${dirFrom(e)}${uraniumPulse()}`,`a ${T().enemy[e.k]} attacking from ${dirFrom(e)}`);if(paused)return}continue}
   if(now<e.nx)continue;e.nx=now+e.iv;
   if(dist<=(offEarth()?4:7)&&S.y>0)stepEnemy(e,dx,dy);
  }
- if(S.y>0&&isHaz(cell(S.x,S.y))&&now>=lavaT){lavaT=now+1000;const rad=cell(S.x,S.y)==='R';rad?sfx.geiger(0,0):sfx.sizzle();hurt(20*(1-FIRE[S.fire].r)*(1+S.y/2000),rad?'Radiation burns':S.world==='ice'?'Freezing':'Burning',`standing in ${nameOf(cell(S.x,S.y))}`);if(paused)return}
+ if(S.y>0&&isHaz(cell(S.x,S.y))&&now>=lavaT){lavaT=now+1000;const rad=cell(S.x,S.y)==='R';rad?sfx.geiger(0,0):sfx.sizzle();hurt(20*(1-FIRE[S.fire].r)*(1+S.y/2000),rad?'Radiation burns':S.world==='ice'?'Freezing':S.world==='fung'?'Toxic spores burn':'Burning',`standing in ${nameOf(cell(S.x,S.y))}`);if(paused)return}
  if(now>=bubT){bubT=now+(SND.lava?1500:700)+Math.random()*500;let best=null;
   for(let y=S.y-2;y<=S.y+2;y++)for(let x=S.x-2;x<=S.x+2;x++)if(y>0&&isHaz(cell(x,y))){const d=Math.abs(x-S.x)+Math.abs(y-S.y);if(!best||d<best.d)best={d,dx:x-S.x,r:cell(x,y)==='R'}}
   if(best)best.r?sfx.geiger(best.dx/2.5,best.d):sfx.bubble(best.dx/2.5,best.d)}
@@ -825,13 +868,14 @@ function drawCell(x,y,px,py,cs,c,now){
 }
 function drawEnemy(e,px,py,cs,c,now){
  const cx=px+cs/2,cy=py+cs/2;
- if(e.k==='w'){for(let i=0;i<3;i++)circ(cx-cs*.25+i*cs*.25,cy+Math.sin(now/180+i)*cs*.07,cs*(.17-i*.02),c.e1);circ(cx-cs*.3,cy-cs*.05,cs*.04,'#000')}
+ if(e.k==='T'){circ(cx,cy,cs*.48,c.e1);circ(cx-cs*.18,cy-cs*.12,cs*.07,'#000');circ(cx+cs*.18,cy-cs*.12,cs*.07,'#000')}
+ else if(e.k==='w'){for(let i=0;i<3;i++)circ(cx-cs*.25+i*cs*.25,cy+Math.sin(now/180+i)*cs*.07,cs*(.17-i*.02),c.e1);circ(cx-cs*.3,cy-cs*.05,cs*.04,'#000')}
  else{const f=Math.sin(now/70)*cs*.18;ctx.fillStyle=c.e2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-cs*.42,cy-f);ctx.lineTo(cx-cs*.2,cy+cs*.12);ctx.moveTo(cx,cy);ctx.lineTo(cx+cs*.42,cy-f);ctx.lineTo(cx+cs*.2,cy+cs*.12);ctx.fill();circ(cx,cy,cs*.15,c.e2);circ(cx,cy-cs*.03,cs*.04,'#ff3d3d')}
 }
 function drawPlayer(px,py,cs,c){
  const cx=px+cs/2;
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(cx,py+cs*.94,cs*.26,cs*.05,0,0,6.28);ctx.fill();
- ctx.fillStyle=S.world==='alien'?'#3dd6c4':S.world==='ice'?'#ff8a3d':'#e8833a';ctx.fillRect(px+cs*.32,py+cs*.46,cs*.36,cs*.46);
+ ctx.fillStyle=S.world==='alien'?'#3dd6c4':S.world==='ice'?'#ff8a3d':S.world==='fung'?'#ffd23d':'#e8833a';ctx.fillRect(px+cs*.32,py+cs*.46,cs*.36,cs*.46);
  circ(cx,py+cs*.34,cs*.15,'#f2c79b');
  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(cx,py+cs*.3,cs*.17,Math.PI,0);ctx.fill();
  circ(cx+cs*.12,py+cs*.24,cs*.045,'#fffbe6');
@@ -853,7 +897,7 @@ function prevPick(i){for(let j=i-1;j>0;j--)if(!(PICKS[j].w&&PICKS[j].w!==S.world
 function tierRows(kind,arr,label){
  const cur=S[kind],tw=totalWins();let s='';
  /* Vorr's shop starts at Laser Drill Mark 5: everyone arrives with at least the Diamond Pickaxe */
- for(let i=kind==='pick'?({alien:4,ice:11})[S.world]||1:1;i<arr.length;i++){const it=arr[i];let st,ok=false;
+ for(let i=kind==='pick'?({alien:4,ice:11,fung:15})[S.world]||1:1;i<arr.length;i++){const it=arr[i];let st,ok=false;
   if(i<=cur)st=i===cur?'Equipped':'Owned';
   else if(it.w&&it.w!==S.world)st=it.craft?`Crafted at the fabricator on ${THEMES[it.w].planet}`:`Only sold on ${THEMES[it.w].planet}`;
   else if((it.k||0)>tw)st=`Unlocks after ${it.k} trip${it.k>1?'s':''} to the core`;
@@ -863,7 +907,7 @@ function tierRows(kind,arr,label){
   s+=`<button id="b-${kind}-${i}" ${ok?'':'disabled'}><b>${label(i)}</b>. ${st}.</button>`}
  return s;
 }
-const hard=t=>{const n=T().names;if(t>=({earth:4,alien:7,ice:11})[S.world])return'everything';return t===1?`${n.d} and ${n.s}`:t===2?`up to ${n.h}`:t===3?`up to ${n.p}`:t===4?`up to ${n.m}`:t===5?`up to ${n.q}`:t===6?`up to ${n.j}`:t===8?`up to ${n.a}`:t===9?`up to ${n.b}`:t===10?`up to ${n.e}`:`up to ${n.z}`};
+const hard=t=>{const n=T().names;if(t>=({earth:4,alien:7,ice:11,fung:14})[S.world])return'everything';return t===1?`${n.d} and ${n.s}`:t===2?`up to ${n.h}`:t===3?`up to ${n.p}`:t===4?`up to ${n.m}`:t===5?`up to ${n.q}`:t===6?`up to ${n.j}`:t===8?`up to ${n.a}`:t===9?`up to ${n.b}`:t===10?`up to ${n.e}`:t===12?`up to ${n.k}`:t===13?`up to ${n.l}`:t===11?`up to ${n.f}`:`up to ${n.z}`};
 let refreshArm=false,sellOpen=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='sellPick')sellOpen=e.target.open},true);
 function openShop(note){refreshArm=false;renderShop(note);openPanel('pShop')}
@@ -890,6 +934,7 @@ function renderShop(note,focusId){
  <div class="list">${tierRows('health',HEALTH,i=>`Max health level ${i}, ${HEALTH[i].h} health`)}</div>
  <h3>Weapons and health</h3><p>Your weapons: ${owned}. Find more in ${nameOf('X')}s underground.</p>
  ${S.weapons.length?`<p>Choose which weapons to carry. Switch tool only cycles through the ones you carry.</p><div class="list">${S.weapons.map(w=>{const c=!(S.stowed||[]).includes(w);return`<button id="b-carry-${w}"><b>${wName(w)}</b>: ${c?'carrying. Tap to leave it at the shop':'left at the shop. Tap to carry it'}.</button>`}).join('')}</div><p></p>`:''}
+ ${S.tracker?`<div class="list"><button id="b-tracker-carry"><b>Titan Tracker</b>: ${S.trackerStow?'left at the shop. Tap to carry it':'carrying. Tap to leave it at the shop'}.</button></div><p></p>`:''}
  ${S.lantern?`<div class="list"><button id="b-lantern-carry"><b>Frost Lantern</b>: ${S.lanternStow?'left at the shop. Tap to carry it':'carrying. Tap to leave it at the shop'}.</button></div><p></p>`:''}
  <div class="list">
   ${S.weapons.map(w=>`<button id="b-upg-${w}"><b>Upgrade ${wName(w)}</b>: range level ${uLvl('r',w)}, damage level ${uLvl('d',w)}, firing rate level ${uLvl('f',w)}.</button>`).join('')}
@@ -910,6 +955,9 @@ function renderShop(note,focusId){
  <div class="row"><button id="b-craft-pick" ${S.pick===SLUDGE_PICK-1&&Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k])?'':'disabled'}>Craft the ${THEMES.ice.tools[SLUDGE_PICK]}</button></div>
  <p>Nuclear Core: destroys everything in the 24 rows below you. You have ${S.ncore||0}, with no limit on how many you can carry. It needs: ${Object.keys(RECIPE).map(k=>`${matHave(k)} of ${RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
  <div class="row"><button id="b-craft-ncore" ${Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k])?'':'disabled'}>Craft a Nuclear Core</button></div>`:''}
+ ${S.world==='fung'?`<h3>Fabricator</h3><p>Fungara's fabricator crafts gear from ore gathered on every planet.</p>
+ <p>Titan Tracker: while you carry it and it's switched on, it hums when you're within ${TRACKER_RANGE} blocks of the cave where a Cave Titan sleeps, faster and louder as you get closer, and from the side it's on. Switch it on and off in the pause menu. ${S.tracker?'You own it.':`It needs: ${Object.keys(TRACKER_RECIPE).map(k=>`${matHave(k)} of ${TRACKER_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
+ <div class="row"><button id="b-craft-tracker" ${!S.tracker&&Object.keys(TRACKER_RECIPE).every(k=>matHave(k)>=TRACKER_RECIPE[k])?'':'disabled'}>Craft the Titan Tracker</button></div>`:''}
  <h3>Refresh world</h3><p>Builds a brand new world on ${T().planet} with fresh ore and caves. All your tunnels are deleted. You keep your coins, ore, upgrades, weapons and items, and this does not count as a trip to the core.</p>
  ${refreshArm?`<p class="note">Are you sure? Every tunnel you have dug on ${T().planet} will be gone. This cannot be undone.</p><div class="row"><button id="b-refresh-yes" class="pri">Yes, refresh world</button><button id="b-refresh-no">Cancel</button></div>`:`<div class="row"><button id="b-refresh">Refresh world</button></div>`}
  <div class="row"><button id="b-go2" class="pri">Start digging</button></div>`;
@@ -925,7 +973,8 @@ $('shopIn').addEventListener('click',e=>{
  if(id==='b-go'||id==='b-go2'){refreshArm=false;closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
  let msg='';
  if(id.startsWith('b-upg-')){openUpg(id.slice(6));return}
- if(id==='b-lantern-carry'){S.lanternStow=!S.lanternStow;msg=S.lanternStow?'Left the Frost Lantern at the shop.':'Carrying the Frost Lantern.'}
+ if(id==='b-tracker-carry'){S.trackerStow=!S.trackerStow;msg=S.trackerStow?'Left the Titan Tracker at the shop.':'Carrying the Titan Tracker.'}
+ else if(id==='b-lantern-carry'){S.lanternStow=!S.lanternStow;msg=S.lanternStow?'Left the Frost Lantern at the shop.':'Carrying the Frost Lantern.'}
  else if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
  else if(id==='b-sell'){const v=oreValue();S.coins+=v;S.inv={};sfx.coin(60);msg=`Sold your ore for ${v} coins.`}
  else if(id==='b-sellsel'){const ks=[...document.querySelectorAll('#sellPick input:checked')].map(c=>c.value).filter(k=>S.inv[k]);
@@ -934,6 +983,7 @@ $('shopIn').addEventListener('click',e=>{
   msg=`Sold ${ks.map(k=>nameOf(k)).join(', ')} for ${v} coins.`}
  else if(id==='b-craft-pick'){if(S.pick!==SLUDGE_PICK-1||!Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k]))return;for(const k in PICK_RECIPE)S.inv[k]-=PICK_RECIPE[k];S.pick=SLUDGE_PICK;sfx.win();msg=`Crafted the ${T().tools[S.pick]}! It breaks everything and can mine lava, plasma, rad sludge and frozen cracks.`}
  else if(id==='b-updig'){if(S.upDig||S.coins<UPDIG_COST||S.pick<SLUDGE_PICK)return;S.coins-=UPDIG_COST;S.upDig=true;sfx.buy();msg=`Upgraded! Digging up now clears 3 wide and 3 blocks up.`}
+ else if(id==='b-craft-tracker'){if(S.tracker||!Object.keys(TRACKER_RECIPE).every(k=>matHave(k)>=TRACKER_RECIPE[k]))return;for(const k in TRACKER_RECIPE)S.inv[k]-=TRACKER_RECIPE[k];S.tracker=true;S.trackerOn=true;S.trackerStow=false;sfx.win();msg='Crafted the Titan Tracker! It is on. Listen for its hum when a Cave Titan is within 25 blocks.'}
  else if(id==='b-craft-boots'){if(S.boots||!Object.keys(BOOTS_RECIPE).every(k=>matHave(k)>=BOOTS_RECIPE[k]))return;for(const k in BOOTS_RECIPE){if(MATS.includes(k))S.mats[k]-=BOOTS_RECIPE[k];else S.inv[k]-=BOOTS_RECIPE[k]}S.boots=1;S.usel='boots';sfx.win();msg='Crafted the Nuclear Rocket Boots! They are selected in your usables. Use item to launch up to 10 blocks.'}
  else if(id==='b-craft-sword'){if(S.weapons.includes('sword')||!Object.keys(SWORD_RECIPE).every(k=>matHave(k)>=SWORD_RECIPE[k]))return;for(const k in SWORD_RECIPE){if(MATS.includes(k))S.mats[k]-=SWORD_RECIPE[k];else S.inv[k]-=SWORD_RECIPE[k]}S.weapons.push('sword');sfx.win();msg='Crafted the Plasma Sword! Switch tool to hold it, or it comes out on its own when a creature is right next to you.'}
  else if(id==='b-craft-lantern'){if(S.lantern||!Object.keys(LANTERN_RECIPE).every(k=>matHave(k)>=LANTERN_RECIPE[k]))return;for(const k in LANTERN_RECIPE)S.inv[k]-=LANTERN_RECIPE[k];S.lantern=true;S.lanternOn=true;S.lanternStow=false;sfx.win();msg=`Crafted the Frost Lantern! It's on, and your radar now scans ${LANTERN_ROWS} rows. Switch it off in the pause menu.`}
@@ -975,8 +1025,8 @@ $('upgIn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 });
 function renderMenu(){
  /* Vorr unlocks after 5 Earth trips; Cryon after 7 Vorr trips */
- const open={earth:true,alien:S.wins.earth>=5,ice:(S.wins.alien||0)>=7};
- const trav=['earth','alien','ice'].filter(w=>w!==S.world).map(w=>open[w]?`<button id="m-travel-${w}">Travel to ${THEMES[w].planet}. The world there starts fresh.</button>`:w==='alien'?`<button disabled>${THEMES.alien.planet} unlocks after 5 trips to Earth's core. ${5-S.wins.earth} to go.</button>`:`<button disabled>${THEMES.ice.planet} unlocks after 7 trips to ${THEMES.alien.planet}'s core. ${7-(S.wins.alien||0)} to go.</button>`).join('');
+ const open={earth:true,alien:S.wins.earth>=5,ice:(S.wins.alien||0)>=7,fung:(S.wins.ice||0)>=10};
+ const trav=['earth','alien','ice','fung'].filter(w=>w!==S.world).map(w=>open[w]?`<button id="m-travel-${w}">Travel to ${THEMES[w].planet}. The world there starts fresh.</button>`:w==='alien'?`<button disabled>${THEMES.alien.planet} unlocks after 5 trips to Earth's core. ${5-S.wins.earth} to go.</button>`:w==='ice'?`<button disabled>${THEMES.ice.planet} unlocks after 7 trips to ${THEMES.alien.planet}'s core. ${7-(S.wins.alien||0)} to go.</button>`:`<button disabled>${THEMES.fung.planet} unlocks after 10 trips to ${THEMES.ice.planet}'s core. ${10-(S.wins.ice||0)} to go.</button>`).join('');
  $('menuIn').innerHTML=`
  <h2 tabindex="-1">Menu</h2>
  <p>${T().planet}. Trips to the core here: ${trips()}. Total trips: ${totalWins()}. Deepest this trip: ${S.deep}. ${onGH?(cdb&&fbUser?`Your progress saves to your account, ${acctName(fbUser)}.`:'Your progress is saved on this device only. Sign in from the start screen to save across devices.'):(cdb?'Your progress saves to your Claude account.':'Your progress is saved on this device only.')}</p>
@@ -988,6 +1038,7 @@ function renderMenu(){
   <button id="m-voice">Voice: ${S.voice==='sr'?'screen reader':'built-in fast voice'}. Tap to switch.</button>
   <button id="m-volup">Sound louder</button>
   <button id="m-voldn">Sound quieter</button>
+  ${S.tracker&&!S.trackerStow?`<button id="m-tracker" aria-pressed="${trackerOn()}">Titan Tracker: ${trackerOn()?'on':'off'}</button>`:''}
   ${S.lantern&&!S.lanternStow?`<button id="m-lantern" aria-pressed="${lanternOn()}">Frost Lantern: ${lanternOn()?'on':'off'}</button>`:''}
   <button id="m-help">How to play</button>
  </div>
@@ -1014,7 +1065,7 @@ function renderWeapons(){
  $('menuIn').innerHTML=`<h2 tabindex="-1">Your weapons</h2>${S.weapons.length?`<p>You have discovered ${S.weapons.length} of ${Object.keys(WEAP).length} weapons. More appear here as you find them. When a creature is right next to you and you are holding your ${T().tool}, the game switches to your strongest one and fires.</p><ul>${rows}</ul>`:`<p>You haven't collected any weapons yet. Buy the ${wName('pistol')} at the shop, or find weapons in ${nameOf('X')}s underground.</p>`}<div class="row"><button id="m-back" class="pri">Back to menu</button></div>`;
 }
 /* radar ore filter, saved per planet; only that planet's ores are listed, most valuable first */
-const PLANET_ORES={earth:['E','D','r','g','v','i','u','c'],alien:['N','F','P','V','M','G','J','I','U','H'],ice:['O','C','A','Y','W','T','S','Q']};
+const PLANET_ORES={earth:['E','D','r','g','v','i','u','c'],alien:['N','F','P','V','M','G','J','I','U','H'],ice:['O','C','A','Y','W','T','S','Q'],fung:['3','2','1','Z','B','y','x','t','o']};
 let rfOpen=false,rfMainOpen=false,rfHazOpen=false,rfInvOpen=false;
 const rfSel=()=>((S.rf||{})[S.world]||[]).filter(k=>PLANET_ORES[S.world].includes(k));
 document.addEventListener('toggle',e=>{const i=e.target.id;if(i==='rfOre')rfOpen=e.target.open;if(i==='rfMain')rfMainOpen=e.target.open;if(i==='rfHaz')rfHazOpen=e.target.open;if(i==='rfInv')rfInvOpen=e.target.open},true);
@@ -1031,6 +1082,7 @@ document.addEventListener('change',e=>{const c=e.target;if(!c.classList||!c.clas
 function openMenu(){if(!S)return;resetArm=false;renderMenu();openPanel('pMenu')}
 $('menuIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
+ if(id==='m-tracker'){S.trackerOn=!trackerOn();save();renderMenu();const b2=$('m-tracker');if(b2)b2.focus();say(`Titan Tracker ${S.trackerOn?'on':'off'}.`);return}
  if(id==='m-lantern'){S.lanternOn=!lanternOn();save();renderMenu();const b2=$('m-lantern');if(b2)b2.focus();say(`Frost Lantern ${S.lanternOn?`on. Radar scans ${LANTERN_ROWS} rows`:`off. Radar scans ${RADAR[S.radar].n} rows`}.`);return}
  if(id==='m-rf-clear'){S.rf=S.rf||{};S.rf[S.world]=[];save();renderMenu();say('Radar will call out every ore again.');const b2=$('m-rf-clear');if(b2)b2.focus();return}
  if(id==='m-resume'){closePanels();say(`Column ${S.x+1}, depth ${S.y}.`);return}
@@ -1038,7 +1090,7 @@ $('menuIn').addEventListener('click',e=>{
  if(id==='m-back'){renderMenu();$('m-weapons').focus();return}
  if(id==='m-surface'){toSurface();save();openShop('Back at the surface with full health.');return}
  if(id.startsWith('m-travel-')){S.world=id.slice(9);S.seed=newSeed();S.mods={};sweptBelow.clear();climb.clear();enemies=[];spawnedTo=0;S.deep=0;toSurface();save();
-  openShop(S.world==='ice'?`Welcome to ${T().planet}, a frozen moon 4,000 deep. Your ${T().tool}s start in the shop. Listen for ice crawlers and frost wraiths, and watch out for frozen cracks. The fabricator is in this shop.`:S.world==='alien'?`Welcome to ${T().planet}. Your pickaxe is now the ${T().tools[S.pick]}. It works the same way. Listen for burrowers and drones, and watch out for plasma.`:'Welcome back to Earth.');return}
+  openShop(S.world==='fung'?`Welcome to ${T().planet}, a world of giant glowing mushroom caves 6,000 deep. Listen for spore crawlers and glow moths, watch for toxic spore pools, and beware the rare Cave Titan. Fungara has its own fabricator.`:S.world==='ice'?`Welcome to ${T().planet}, a frozen moon 4,000 deep. Your ${T().tool}s start in the shop. Listen for ice crawlers and frost wraiths, and watch out for frozen cracks. The fabricator is in this shop.`:S.world==='alien'?`Welcome to ${T().planet}. Your pickaxe is now the ${T().tools[S.pick]}. It works the same way. Listen for burrowers and drones, and watch out for plasma.`:'Welcome back to Earth.');return}
  if(id==='m-voice'){S.voice=S.voice==='sr'?'tts':'sr';save();renderMenu();$('m-voice').focus();say(S.voice==='sr'?'Using your screen reader.':'Using the built-in fast voice.');return}
  if(id==='m-volup'||id==='m-voldn'){S.vol=Math.max(0,Math.min(1.5,S.vol+(id==='m-volup'?.15:-.15)));if(master)master.gain.value=S.vol;sfx.chime();save();say(`Sound ${Math.round(S.vol*100)} percent.`);return}
  if(id==='m-help'){openPanel('pHelp');return}
@@ -1093,7 +1145,7 @@ $('helpBack').addEventListener('click',()=>{if(!$('pStart').dataset.seen){openPa
 
 /* ---------- save / boot ---------- */
 let cdb=null,uid=null,cBusy=false,cPend=false,lastCloud=0,cloudTried=false;
-function packDug(){const b=new Uint8Array(Math.ceil((4000+1)*W/8));for(const k in S.mods){const p=k.split(',');const i=(+p[1])*W+(+p[0]);if(i>=0&&i<b.length*8)b[i>>3]|=1<<(i&7)}let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)}
+function packDug(){const b=new Uint8Array(Math.ceil((6000+1)*W/8));for(const k in S.mods){const p=k.split(',');const i=(+p[1])*W+(+p[0]);if(i>=0&&i<b.length*8)b[i>>3]|=1<<(i&7)}let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)}
 function unpackDug(str){const s=atob(str),m={};for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(!c)continue;for(let j=0;j<8;j++)if(c&(1<<j)){const n=i*8+j;m[(n%W)+','+Math.floor(n/W)]='.'}}return m}
 function cloudSave(force){
  if(!cdb||!uid||!S)return;const now=Date.now();
@@ -1103,7 +1155,7 @@ function cloudSave(force){
  cdb.doc(`data/users/${uid}/save`).set({t:S.t||now,state:JSON.stringify(o),dug:packDug()}).catch(e=>{if(e&&(e.code==='invalid_argument'||e.code==='permission_denied'||e.code==='not_granted'))cdb=null}).finally(()=>{cBusy=false;if(cPend){cPend=false;cloudSave(true)}});
 }
 function save(force=true){if(!S)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave(force)}
-function applyState(st){S=Object.assign(fresh(),st||{});if(!(st&&st.pv)&&S.pick>=7)S.pick++;S.pv=2;S.wins=Object.assign({earth:0,alien:0,ice:0},S.wins||{});S.mats=S.mats||{};enemies=[];dmg.clear();spawnedTo=Math.max(0,S.y-12);spawnAhead();camY=S.y-4;hud();setPlay()}
+function applyState(st){S=Object.assign(fresh(),st||{});if(!(st&&st.pv)&&S.pick>=7)S.pick++;S.pv=2;S.wins=Object.assign({earth:0,alien:0,ice:0,fung:0},S.wins||{});S.mats=S.mats||{};enemies=[];dmg.clear();spawnedTo=Math.max(0,S.y-12);spawnAhead();camY=S.y-4;hud();setPlay()}
 function setPlay(){if($('pStart').hidden)return;const b=$('play');b.disabled=false;b.textContent=(S.y>0||S.coins||totalWins()||S.weapons.length)?`Continue, depth ${S.y}, ${S.coins} coins`:'Play'}
 async function cloudInit(){
  try{const c=window.claude;if(!c||!c.use)return;
@@ -1151,7 +1203,7 @@ const acctName=u=>u?(u.email&&u.email.endsWith(EMAIL_END)?u.email.slice(0,-EMAIL
 function acctMsg(m){$('acctStatus').textContent=m;say(m)}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 const hasProgress=()=>S.coins>0||S.pick>0||S.radar>0||S.armor>0||S.y>0||S.weapons.length>0||totalWins()>0||S.packs>0;
-function summary(st){const w=st.wins||{};return `${st.coins||0} coins, ${THEMES.earth.tools[st.pick||0]}, ${(w.earth||0)+(w.alien||0)+(w.ice||0)} trips to the core, depth ${st.y||0}`}
+function summary(st){const w=st.wins||{};return `${st.coins||0} coins, ${THEMES.earth.tools[st.pick||0]}, ${(w.earth||0)+(w.alien||0)+(w.ice||0)+(w.fung||0)} trips to the core, depth ${st.y||0}`}
 function acctUI(){
  if(!onGH)return;
  const name=acctName(fbUser);
