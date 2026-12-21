@@ -417,6 +417,7 @@ const dirWord=(dx,dy)=>dx<0?'to your left':dx>0?'to your right':dy<0?'above you'
 
 function act(dx,dy){
  if(paused||!S)return;audio();
+ if(air){if(dx!==0&&dy===0)airStep(dx);return}
  const nx=S.x+dx,ny=S.y+dy,tool=curTool();
  if(tool!=='pick'){
   let x=S.x,y=S.y,tgt=false;
@@ -485,7 +486,11 @@ function clearCells(list,snd){let n=0,m='';
 function move(x,y,dy,pre='',noFall=false){
  S.x=x;S.y=y;if(dy===0)sfx.step();
  if(S.y>=core()){win();return}
- const fell=noFall?0:settle(dy<0);
+ if(!noFall&&canFall(dy<0)){startFall(pre,dy<0);return}
+ report(pre,dy,0);
+}
+/* what you hear after moving or landing */
+function report(pre,dy,fell){
  let m=pre;
  if(fell>0)m+=`Fell ${fell}. Depth ${S.y}.`;
  else if(dy!==0)m+=S.y===0?'Surface, by the shop.':`Depth ${S.y}.`;
@@ -495,6 +500,33 @@ function move(x,y,dy,pre='',noFall=false){
  if(adj.length)m+=` ${cap(adj.join(', '))}.`;
  if(S.y>S.deep){if(Math.floor(S.y/100)>Math.floor(S.deep/100)){m+=` Passed depth ${Math.floor(S.y/100)*100}.`;sfx.chime()}S.deep=S.y}
  say(m);spawnAhead();hud();
+}
+/* falling and rocket jumps take a moment, so you can steer left and right in the air.
+   A fall starts slow and speeds up, so long drops stay quick. */
+let air=null;
+function canFall(climbing){
+ if(S.y===0||S.y>=core()-1||isHaz(cell(S.x,S.y)))return false;
+ const b=cell(S.x,S.y+1);
+ return !(isSolid(b)||b==='#'||isHaz(b)||(climbing&&clinging())||enemyAt(S.x,S.y+1));
+}
+function startFall(pre,climbing){
+ if(air&&air.timer)clearTimeout(air.timer);
+ air={mode:'fall',n:0,pre,climbing,timer:0};tone(500,.25,{type:'sine',to:200,v:.08});fallTick();
+}
+function fallTick(){
+ if(!air||air.mode!=='fall')return;
+ if(paused){air.timer=setTimeout(fallTick,60);return}
+ const steps=Math.min(30,1+Math.floor(air.n/3));
+ for(let i=0;i<steps;i++){if(!canFall(air.climbing&&air.n===0))return land();S.y++;air.n++}
+ hud();
+ air.timer=setTimeout(fallTick,40);
+}
+function land(){const a=air;air=null;if(a.n)sfx.fall(a.n);report(a.pre,1,a.n)}
+/* left or right while falling or rocketing: slide into open space beside you */
+function airStep(dx){
+ const nx=S.x+dx;
+ if(nx<0||nx>=W||cell(nx,S.y)!=='.'||enemyAt(nx,S.y)){tone(140,.06,{type:'square',v:.08,pan:dx*.6});return}
+ S.x=nx;sfx.step();say(`Column ${S.x+1}.`);hud();
 }
 /* gravity: you drop straight down through open space with no fall damage.
    Walls beside you only hold you while climbing up, so you can still climb out of a shaft.
@@ -549,6 +581,7 @@ function switchUsable(){
 function useItem(){
  if(!S||paused)return;audio();
  let k=S.usel||'pack';
+ if(air&&k!=='pack')return;
  if(itemCount(k)<=0){say(ITEMS.some(i=>itemCount(i.k)>0)?`No ${itemName(k)} left. Use Switch usable to pick another item.`:'You have no usable items. Buy health packs, TNT and more at the shop.');return}
  if(k==='pack')return heal();
  if(k==='tnt')return useTNT(5);
@@ -577,7 +610,7 @@ function blastBlocks(x0,x1,y0,y1,all){
 }
 function dropDown(){let f=0;while(S.y<core()-1&&cell(S.x,S.y+1)==='.'&&!enemyAt(S.x,S.y+1)){S.y++;f++}if(f)sfx.fall(f);return f}
 function boom(big){play('cannon',{v:1,rate:big?.45:.6});play('break',{v:1,rate:big?.5:.7});nz(big?1.4:.9,{f:400,to:50,v:.9})}
-function afterBlast(m){const f=dropDown();if(f)m+=` Fell ${f}. Depth ${S.y}.`;if(S.y>S.deep)S.deep=S.y;spawnAhead();hud();save(false);say(m)}
+function afterBlast(m){save(false);if(canFall(false)){startFall(m+' ',false);return}if(S.y>S.deep)S.deep=S.y;spawnAhead();hud();say(m)}
 function useTNT(n){
  const big=n===9,key=big?'stnt':'tnt',nm=big?'Super TNT':'TNT';S[key]--;boom(big);
  /* centred on you side to side; from one row above you downward; the world edges, the surface and the core act like walls: the blast keeps its full size and slides back inside */
@@ -600,12 +633,22 @@ let bootsT=0;
 function useBoots(){
  const now=performance.now();if(now-bootsT<600)return;bootsT=now;
  if(S.y<=0){say('You are at the surface.');return}
+ if(air)return;
  let n=0;while(n<10&&S.y-n-1>=1&&cell(S.x,S.y-n-1)==='.'&&!enemyAt(S.x,S.y-n-1))n++;
  play('rumble',{v:.8,rate:1.6});tone(180,.6,{type:'sawtooth',to:900,v:.18});
  if(!n){say('Rock right above you. The boots need open space to launch.');return}
- const ty=S.y-n;let l=S.x,r=S.x;while(l-1>=0&&cell(l-1,ty)==='.')l--;while(r+1<W&&cell(r+1,ty)==='.')r++;
- const grab=r-l+1<=3;
- move(S.x,ty,grab?-1:0,`Launched up ${n} block${n>1?'s':''}. ${grab?'You grab the walls. ':''}`,grab);
+ if(air&&air.timer)clearTimeout(air.timer);
+ air={mode:'rise',n:0,left:10,timer:0};riseTick();
+}
+function riseTick(){
+ if(!air||air.mode!=='rise')return;
+ if(paused){air.timer=setTimeout(riseTick,60);return}
+ if(air.left>0&&S.y-1>=1&&cell(S.x,S.y-1)==='.'&&!enemyAt(S.x,S.y-1)){S.y--;air.n++;air.left--;hud();air.timer=setTimeout(riseTick,45);return}
+ /* at the top: grab the walls if the space is 3 wide or less, otherwise drop */
+ const n=air.n;let l=S.x,r=S.x;while(l-1>=0&&cell(l-1,S.y)==='.')l--;while(r+1<W&&cell(r+1,S.y)==='.')r++;
+ const grab=r-l+1<=3,pre=`Launched up ${n} block${n===1?'':'s'}. ${grab?'You grab the walls. ':''}`;air=null;
+ if(!grab&&canFall(false)){startFall(pre,false);return}
+ report(pre,-1,0);
 }
 function useNcore(){
  S.ncore--;boom(true);setTimeout(()=>boom(true),250);tone(50,2.2,{type:'sawtooth',to:20,v:.35});
@@ -691,7 +734,7 @@ function hurt(n,why,cause){
  if(S.hp<=0){S.hp=0;killedBy=cause?`${cause}, which hit you for ${n}`:'';die();return}
  say(`${why}. Health ${S.hp}.`);hud();
 }
-function toSurface(){S.x=4;S.y=0;S.hp=mhp();dmg.clear();enemies=enemies.filter(e=>e.y>15);spawnAhead()}
+function toSurface(){if(air&&air.timer)clearTimeout(air.timer);air=null;S.x=4;S.y=0;S.hp=mhp();dmg.clear();enemies=enemies.filter(e=>e.y>15);spawnAhead()}
 function die(){const d=S.y,why=killedBy;killedBy='';sfx.die();toSurface();save();openShop(`You died at depth ${d}${why?`, killed by ${why}`:''}. You are back at the surface with full health, and you kept everything you dug.`)}
 function win(){
  S.wins[S.world]++;const n=S.wins[S.world],tw=totalWins(),place=nameOf('K');
