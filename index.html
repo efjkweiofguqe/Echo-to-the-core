@@ -179,7 +179,7 @@ const THEMES={
   col:{sky:'#bfe6ff',sky2:'#eef8ff',cave:'#0a1622','#':'#02060a',d:'#e8f2f8',s:'#9fb8c8',h:'#7aa6c4',p:'#4f7c9e',m:'#2c4a66',a:'#6fa8c8',b:'#4c86b0',e:'#2f5f8a',f:'#16304c',K:'#9ff4ff',L:'#5fd0ff',R:'#e6ff00',X:'#bfe9ff',c:'#1a1a1a',i:'#c7d1ff',v:'#ffffff',r:'#ff3d6a',E:'#5dffb0',A:'#7ff7ff',C:'#d6f0ff',O:'#ff9cf2',Q:'#1a1a1a',S:'#c7d1ff',T:'#ffffff',W:'#ff3d6a',Y:'#5dffb0',grass:'#eaf6ff',roof:'#5fa8d8',wall:'#9fb8c8',dark:'0,8,20',e1:'#bdefff',e2:'#e8f4ff'}}
 };
 const BASE={d:{hp:2,t:1},s:{hp:4,t:1},h:{hp:7,t:2},p:{hp:11,t:3},m:{hp:16,t:4},q:{hp:36,t:5},j:{hp:52,t:6},z:{hp:72,t:7},R:{hp:20,t:1},L:{hp:20,t:1},a:{hp:104,t:8},b:{hp:144,t:9},e:{hp:200,t:10},f:{hp:272,t:11},K:{hp:5,t:1},X:{hp:3,t:1}};
-const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045,no:'ice'},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1400,p:.032},g:{v:50,a:800,b:1999,p:.026,no:'ice'},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1500,b:1999,p:.015,no:'ice'},E:{v:240,a:1700,b:1999,p:.012},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1},N:{v:500,a:2750,b:2999,p:.009,w:'alien',raw:1},
+const ORES={c:{v:3,a:1,b:600,p:.06},u:{v:7,a:30,b:900,p:.045,no:'ice'},i:{v:14,a:200,b:1000,p:.04},v:{v:28,a:500,b:1400,p:.032},g:{v:50,a:800,b:1999,p:.026,no:'ice'},r:{v:90,a:1200,b:1999,p:.02},D:{v:160,a:1375,b:1999,p:.015,no:'ice'},E:{v:240,a:1750,b:1999,p:.018},F:{v:300,a:2100,b:2999,p:.012,w:'alien',raw:1},N:{v:500,a:2750,b:2999,p:.009,w:'alien',raw:1},
  /* Vorr's own versions of copper, gold and diamond (same value, different ore) */
  H:{v:3,a:1,b:0,p:0,w:'alien'},I:{v:14,a:1,b:0,p:0,w:'alien'},J:{v:28,a:1,b:0,p:0,w:'alien'},M:{v:90,a:1,b:0,p:0,w:'alien'},P:{v:240,a:1,b:0,p:0,w:'alien'},
  Q:{v:3,a:1,b:0,p:0,w:'ice'},S:{v:14,a:1,b:0,p:0,w:'ice'},T:{v:28,a:1,b:0,p:0,w:'ice'},W:{v:90,a:1,b:0,p:0,w:'ice'},Y:{v:240,a:1,b:0,p:0,w:'ice'},
@@ -195,7 +195,9 @@ const HEALTH=[{h:100,c:0},{h:130,c:250},{h:160,c:500},{h:190,c:750},{h:220,c:100
 const mhp=()=>(HEALTH[S.health||0]||HEALTH[0]).h;
 const WEAP={pistol:{n:['Pistol','Ion Pistol'],d:4,g:5,cd:450},shotgun:{n:['Shotgun','Scatter Blaster'],d:10,g:2,cd:900},rifle:{n:['Hunting Rifle','Rail Rifle'],d:7,g:8,cd:700},flamer:{n:['Flamethrower','Plasma Torch'],d:4,g:3,cd:220},cannon:{n:['Plasma Cannon','Void Cannon'],d:18,g:6,cd:1100},
  /* alien weapons: rare finds in Vorr's caches; each starts where its Earth cousin ends fully upgraded */
- laser:{n:['Impulse Laser Rifle','Impulse Laser Rifle'],d:21,g:9,cd:350,alien:1},gamma:{n:['Gamma Spreader','Gamma Spreader'],d:22.5,g:4,cd:700,alien:1},nova:{n:['Nova Cannon','Nova Cannon'],d:40.5,g:8,cd:900,alien:1}};
+ laser:{n:['Impulse Laser Rifle','Impulse Laser Rifle'],d:21,g:9,cd:350,alien:1},gamma:{n:['Gamma Spreader','Gamma Spreader'],d:22.5,g:4,cd:700,alien:1},nova:{n:['Nova Cannon','Nova Cannon'],d:40.5,g:8,cd:900,alien:1},
+ /* crafted melee blade: hits only the creature right next to you */
+ sword:{n:['Plasma Sword','Plasma Sword'],d:80,g:1,cd:600,craft:1}};
 const ALIEN_W=['laser','gamma','nova'];
 /* weapon upgrades: range, damage and firing rate, bought one level at a time; prices start at 1,000 and rise 50% per level */
 const UMAX=5,uCost=l=>Math.round(1000*Math.pow(1.5,l));
@@ -228,8 +230,9 @@ const URANIUM=ARMOR.length-1;
 const UPDIG_COST=100000;
 /* Frost Lantern: crafted on Cryon; while carried and switched on, the radar scans 20 rows */
 const LANTERN_RECIPE={v:50,F:30,A:40,C:20},LANTERN_ROWS=20;
+const SWORD_RECIPE={plasma:150,D:70,A:50,N:25,C:20};
 const lanternOn=()=>S.lantern&&!S.lanternStow&&S.lanternOn!==false;
-const FAB_ORE=new Set([...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
+const FAB_ORE=new Set([...Object.keys(SWORD_RECIPE),...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
 const SLUDGE_PICK=PICKS.findIndex(p=>p.sludge);
 const canSludge=()=>S.pick>=SLUDGE_PICK;
 /* mined hazard blocks are kept as materials, by planet: lava, plasma, frozen cracks and rad sludge */
@@ -237,8 +240,9 @@ const hazMat=t=>t==='R'?'R':({earth:'lava',alien:'plasma',ice:'crack'})[S.world]
 function takeHaz(t){const k=hazMat(t);S.mats[k]=(S.mats[k]||0)+1;return k}
 /* inventory counting: read '40 copper' or 'copper 40' */
 const oreCount=(k,n,capit)=>S.nameFirst?`${capit?cap(nameOf(k)):nameOf(k)} ${n}`:`${n} ${nameOf(k)}`;
-const matHave=k=>k==='R'?(S.mats&&S.mats.R)||0:S.inv[k]||0;
-const matName=k=>({R:'rad sludge, from Vorr',u:'copper, from Earth',g:'gold, from Earth',D:'diamonds, from Earth',E:'emeralds, from Earth',F:'wolframite, from Vorr',N:'nebulite, from Vorr',A:'glacite, from Cryon',C:'frost crystal, from Cryon',O:'aurorium, from Cryon',v:'silver, from Earth'})[k]||k;
+const MATS=['R','lava','plasma','crack'];
+const matHave=k=>MATS.includes(k)?(S.mats&&S.mats[k])||0:S.inv[k]||0;
+const matName=k=>({R:'rad sludge, from Vorr',u:'copper, from Earth',g:'gold, from Earth',D:'diamonds, from Earth',E:'emeralds, from Earth',F:'wolframite, from Vorr',N:'nebulite, from Vorr',plasma:'plasma, from Vorr',A:'glacite, from Cryon',C:'frost crystal, from Cryon',O:'aurorium, from Cryon',v:'silver, from Earth'})[k]||k;
 const cryonOpen=()=>(S.wins.alien||0)>=7||S.world==='ice';
 const itemCount=k=>k==='pack'?S.packs:(S[k]||0);
 const itemName=k=>(ITEMS.find(i=>i.k===k)||ITEMS[0]).n;
@@ -369,6 +373,7 @@ const sfx={
   if(play('bat',{v:v*1.6,pan,rate:rr(.9,1.25)})){play('wings',{v:v*1.3,pan,at:.15,rate:rr(1.1,1.4)});return}
   for(let i=0;i<3;i++){tone(3600,.04,{to:2600,v:v*.45,pan,at:i*.09});nz(.05,{type:'bandpass',f:700,q:3,v:v*.6,pan,at:i*.09+.04})}},
  gun(id,pan){
+  if(id==='sword'){if(play('laser',{pan,v:.9,rate:.45})){play('zap',{pan,v:.7,rate:1.3,at:.03});return}nz(.25,{f:1800,to:200,v:.5,pan});return}
   if(id==='nova'){if(play('cannon',{pan,v:.9,rate:.8})){play('zap',{pan,v:.6,rate:.7,at:.05});return}tone(400,.5,{type:'sawtooth',to:40,v:.2,pan});return}
   if(id==='laser'){if(play('laser',{pan,v:.75,rate:1.9}))return;tone(2200,.12,{type:'square',to:900,v:.12,pan});return}
   if(id==='gamma'){if(play('laser',{pan,v:.8,rate:.6})){play('zap',{pan,v:.5,rate:.8});return}nz(.3,{f:2500,to:300,v:.5,pan});return}
@@ -833,6 +838,8 @@ function renderShop(note,focusId){
  </div>
  ${S.world==='ice'?`<h3>Fabricator</h3><p>Craft items from ore gathered on every planet. Rad sludge can only be mined on ${THEMES.alien.planet} once you own the ${THEMES.ice.tools[SLUDGE_PICK]}. It can't be sold.</p>
  <p>${THEMES.ice.tools[SLUDGE_PICK]}: mining speed ${PICKS[SLUDGE_PICK].p}, breaks everything, and can mine lava, plasma, rad sludge and frozen cracks on every planet. Digging sideways clears 3 blocks high. A 100,000 coin upgrade, in the pickaxe list once you own it, makes digging up clear 3 wide and 3 blocks up. ${S.pick>=SLUDGE_PICK?'You own it.':`It needs: ${Object.keys(PICK_RECIPE).map(k=>`${matHave(k)} of ${PICK_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.pick<SLUDGE_PICK-1?` You must own the ${T().tools[SLUDGE_PICK-1]} first.`:''}`}</p>
+ <p>Plasma Sword: a melee blade that hits the creature right next to you for 80 damage. Plasma can only be mined on ${THEMES.alien.planet} with the ${THEMES.ice.tools[SLUDGE_PICK]}. ${S.weapons.includes('sword')?'You own it.':`It needs: ${Object.keys(SWORD_RECIPE).map(k=>`${matHave(k)} of ${SWORD_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
+ <div class="row"><button id="b-craft-sword" ${!S.weapons.includes('sword')&&Object.keys(SWORD_RECIPE).every(k=>matHave(k)>=SWORD_RECIPE[k])?'':'disabled'}>Craft the Plasma Sword</button></div>
  <p>Frost Lantern: while you carry it and it's switched on, your radar scans ${LANTERN_ROWS} rows instead of ${RADAR[RADAR.length-1].n}. Switch it on and off in the pause menu. ${S.lantern?'You own it.':`It needs: ${Object.keys(LANTERN_RECIPE).map(k=>`${matHave(k)} of ${LANTERN_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
  <div class="row"><button id="b-craft-lantern" ${!S.lantern&&Object.keys(LANTERN_RECIPE).every(k=>matHave(k)>=LANTERN_RECIPE[k])?'':'disabled'}>Craft the Frost Lantern</button></div>
  <p>Uranium Armor: blocks 70% of damage, and every time a creature attacks you it sends out a pulse that does 70 damage to every creature within 2 blocks in any direction. ${S.armor>=URANIUM?'You own it.':`It needs: ${Object.keys(ARMOR_RECIPE).map(k=>`${matHave(k)} of ${ARMOR_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.armor<URANIUM-1?` You must own the ${T().armor[URANIUM-1]} first.`:''}`}</p>
@@ -864,6 +871,7 @@ $('shopIn').addEventListener('click',e=>{
   msg=`Sold ${ks.map(k=>nameOf(k)).join(', ')} for ${v} coins.`}
  else if(id==='b-craft-pick'){if(S.pick!==SLUDGE_PICK-1||!Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k]))return;for(const k in PICK_RECIPE)S.inv[k]-=PICK_RECIPE[k];S.pick=SLUDGE_PICK;sfx.win();msg=`Crafted the ${T().tools[S.pick]}! It breaks everything and can mine lava, plasma, rad sludge and frozen cracks.`}
  else if(id==='b-updig'){if(S.upDig||S.coins<UPDIG_COST||S.pick<SLUDGE_PICK)return;S.coins-=UPDIG_COST;S.upDig=true;sfx.buy();msg=`Upgraded! Digging up now clears 3 wide and 3 blocks up.`}
+ else if(id==='b-craft-sword'){if(S.weapons.includes('sword')||!Object.keys(SWORD_RECIPE).every(k=>matHave(k)>=SWORD_RECIPE[k]))return;for(const k in SWORD_RECIPE){if(MATS.includes(k))S.mats[k]-=SWORD_RECIPE[k];else S.inv[k]-=SWORD_RECIPE[k]}S.weapons.push('sword');sfx.win();msg='Crafted the Plasma Sword! Switch tool to hold it, or it comes out on its own when a creature is right next to you.'}
  else if(id==='b-craft-lantern'){if(S.lantern||!Object.keys(LANTERN_RECIPE).every(k=>matHave(k)>=LANTERN_RECIPE[k]))return;for(const k in LANTERN_RECIPE)S.inv[k]-=LANTERN_RECIPE[k];S.lantern=true;S.lanternOn=true;S.lanternStow=false;sfx.win();msg=`Crafted the Frost Lantern! It's on, and your radar now scans ${LANTERN_ROWS} rows. Switch it off in the pause menu.`}
  else if(id==='b-craft-armor'){if(S.armor!==URANIUM-1||!Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k]))return;for(const k in ARMOR_RECIPE){if(k==='R')S.mats.R-=ARMOR_RECIPE[k];else S.inv[k]-=ARMOR_RECIPE[k]}S.armor=URANIUM;sfx.win();msg='Crafted Uranium Armor! It blocks 70% of damage and pulses 70 damage at every creature within 2 blocks whenever one attacks you.'}
  else if(id==='b-craft-ncore'){if(!Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k]))return;for(const k in RECIPE){if(k==='R')S.mats.R-=RECIPE[k];else S.inv[k]-=RECIPE[k]}S.ncore=(S.ncore||0)+1;sfx.win();msg=`Crafted a Nuclear Core! You have ${S.ncore}. Pick it with Switch usable.`}
@@ -937,8 +945,8 @@ function renderMenu(){
 }
 function renderWeapons(){
  const mult=1+.2*trips(),held=curTool();
- const rows=S.weapons.map(id=>{const w=WEAP[id],note={pistol:'Starter weapon from the shop.',shotgun:'Hardest close-range hit, slow to fire again.',rifle:'Longest reach.',flamer:'Fires very fast at short range.',cannon:'Huge damage, slow to fire again.',laser:'Rare alien weapon. Longest reach and very fast.',gamma:'Rare alien weapon. Heavy close-range blast.',nova:'Rare alien weapon. Massive damage at medium range.'}[id];
-  return `<li><b>${wName(id)}</b>${id===held?', in your hands':(S.stowed||[]).includes(id)?', left at the shop':''}. ${Math.round(dmgOf(id)*10)/10} damage, reaches ${rangeOf(id)} blocks, fires every ${(cdOf(id)/1000).toFixed(2)} seconds. ${note}</li>`}).join('');
+ const rows=S.weapons.map(id=>{const w=WEAP[id],note={pistol:'Starter weapon from the shop.',shotgun:'Hardest close-range hit, slow to fire again.',rifle:'Longest reach.',flamer:'Fires very fast at short range.',cannon:'Huge damage, slow to fire again.',laser:'Rare alien weapon. Longest reach and very fast.',gamma:'Rare alien weapon. Heavy close-range blast.',nova:'Rare alien weapon. Massive damage at medium range.',sword:'Crafted melee blade. Hits only what is right next to you.'}[id];
+  return `<li><b>${wName(id)}</b>${id===held?', in your hands':(S.stowed||[]).includes(id)?', left at the shop':''}. ${Math.round(dmgOf(id)*10)/10} damage, reaches ${rangeOf(id)} block${rangeOf(id)===1?"":"s"}, fires every ${(cdOf(id)/1000).toFixed(2)} seconds. ${note}</li>`}).join('');
  $('menuIn').innerHTML=`<h2 tabindex="-1">Your weapons</h2>${S.weapons.length?`<p>You have discovered ${S.weapons.length} of ${Object.keys(WEAP).length} weapons. More appear here as you find them. When a creature is right next to you and you are holding your ${T().tool}, the game switches to your strongest one and fires.</p><ul>${rows}</ul>`:`<p>You haven't collected any weapons yet. Buy the ${wName('pistol')} at the shop, or find weapons in ${nameOf('X')}s underground.</p>`}<div class="row"><button id="m-back" class="pri">Back to menu</button></div>`;
 }
 /* radar ore filter, saved per planet; only that planet's ores are listed, most valuable first */
