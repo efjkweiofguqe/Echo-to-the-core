@@ -230,7 +230,7 @@ const URANIUM=ARMOR.length-1;
 const UPDIG_COST=100000;
 /* Frost Lantern: crafted on Cryon; while carried and switched on, the radar scans 20 rows */
 const LANTERN_RECIPE={v:50,F:30,A:40,C:20},LANTERN_ROWS=20;
-const SWORD_RECIPE={plasma:150,D:70,A:50,N:25,C:20};
+const SWORD_RECIPE={plasma:200,D:70,A:50,N:25,C:20};
 const lanternOn=()=>S.lantern&&!S.lanternStow&&S.lanternOn!==false;
 const FAB_ORE=new Set([...Object.keys(SWORD_RECIPE),...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
 const SLUDGE_PICK=PICKS.findIndex(p=>p.sludge);
@@ -700,6 +700,8 @@ function tick(){
   const dx=S.x-e.x,dy=S.y-e.y,dist=Math.abs(dx)+Math.abs(dy);
   if(Math.abs(dy)>10)continue;
   if(now>=e.snd&&dist<=6){e.snd=now+1300+Math.random()*600;sfx.enemy(e.k,(e.x-S.x)/4,dist)}
+  /* carrying the Plasma Sword: it cuts down any creature the moment it could attack, so it never hurts you */
+  if(dist===1&&now>=e.at&&carried().includes('sword')){enemies=enemies.filter(z=>z!==e);const c=killCoins(e);S.coins+=c;sfx.gun('sword',Math.max(-1,Math.min(1,e.x-S.x)));say(`Plasma Sword cuts down the ${T().enemy[e.k]} ${dirFrom(e)}. Plus ${c} coins.`);hud();continue}
   if(dist===1){if(now>=e.at){e.at=now+(S.world==='earth'?3500:2500);hurt(e.dm*(1-ARMOR[S.armor].r),`${cap(T().enemy[e.k])} attacks from ${dirFrom(e)}${uraniumPulse()}`,`a ${T().enemy[e.k]} attacking from ${dirFrom(e)}`);if(paused)return}continue}
   if(now<e.nx)continue;e.nx=now+e.iv;
   if(dist<=(offEarth()?4:7)&&S.y>0)stepEnemy(e,dx,dy);
@@ -838,7 +840,7 @@ function renderShop(note,focusId){
  </div>
  ${S.world==='ice'?`<h3>Fabricator</h3><p>Craft items from ore gathered on every planet. Rad sludge can only be mined on ${THEMES.alien.planet} once you own the ${THEMES.ice.tools[SLUDGE_PICK]}. It can't be sold.</p>
  <p>${THEMES.ice.tools[SLUDGE_PICK]}: mining speed ${PICKS[SLUDGE_PICK].p}, breaks everything, and can mine lava, plasma, rad sludge and frozen cracks on every planet. Digging sideways clears 3 blocks high. A 100,000 coin upgrade, in the pickaxe list once you own it, makes digging up clear 3 wide and 3 blocks up. ${S.pick>=SLUDGE_PICK?'You own it.':`It needs: ${Object.keys(PICK_RECIPE).map(k=>`${matHave(k)} of ${PICK_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.pick<SLUDGE_PICK-1?` You must own the ${T().tools[SLUDGE_PICK-1]} first.`:''}`}</p>
- <p>Plasma Sword: a melee blade that hits the creature right next to you for 80 damage. Plasma can only be mined on ${THEMES.alien.planet} with the ${THEMES.ice.tools[SLUDGE_PICK]}. ${S.weapons.includes('sword')?'You own it.':`It needs: ${Object.keys(SWORD_RECIPE).map(k=>`${matHave(k)} of ${SWORD_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
+ <p>Plasma Sword: a melee blade that hits the creature right next to you for 80 damage. While you carry it, it also cuts down any creature the moment it tries to attack you. Plasma can only be mined on ${THEMES.alien.planet} with the ${THEMES.ice.tools[SLUDGE_PICK]}. ${S.weapons.includes('sword')?'You own it.':`It needs: ${Object.keys(SWORD_RECIPE).map(k=>`${matHave(k)} of ${SWORD_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
  <div class="row"><button id="b-craft-sword" ${!S.weapons.includes('sword')&&Object.keys(SWORD_RECIPE).every(k=>matHave(k)>=SWORD_RECIPE[k])?'':'disabled'}>Craft the Plasma Sword</button></div>
  <p>Frost Lantern: while you carry it and it's switched on, your radar scans ${LANTERN_ROWS} rows instead of ${RADAR[RADAR.length-1].n}. Switch it on and off in the pause menu. ${S.lantern?'You own it.':`It needs: ${Object.keys(LANTERN_RECIPE).map(k=>`${matHave(k)} of ${LANTERN_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
  <div class="row"><button id="b-craft-lantern" ${!S.lantern&&Object.keys(LANTERN_RECIPE).every(k=>matHave(k)>=LANTERN_RECIPE[k])?'':'disabled'}>Craft the Frost Lantern</button></div>
