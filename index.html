@@ -220,6 +220,7 @@ const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
  {k:'tnt',n:'TNT',max:40,c:700,d:'blows up a 5 by 5 area around you, clears any lava, plasma or rad sludge in it, collects the ore and hurts creatures in it'},
  {k:'stnt',n:'Super TNT',max:30,c:1400,d:'blows up a 9 by 9 area around you, clears any lava, plasma or rad sludge in it, collects the ore and hurts creatures in it'},
  {k:'abio',n:'Anti-Biomatter Blast',max:10,c:4000,trips:4,d:'instantly wipes out every creature in a 10 by 19 area around you, from 6 rows above to 12 rows below, leaving the rock alone'},
+ {k:'boots',n:'Nuclear Rocket Boots',max:1,c:0,craft:1,reuse:1,d:'launch you up to 10 blocks through open space'},
  {k:'ncore',n:'Nuclear Core',max:1e9,c:0,craft:1,d:'destroys every block, every pool of lava, plasma, rad sludge or frozen crack, and every creature in the 24 rows below you, and collects all the ore'},
  {k:'amat',n:'Antimatter Blast',max:10,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
 /* fabricator (Cryon shop only): ore from Earth and Vorr plus rad sludge mined with Plasma Pick Mark 3 */
@@ -230,9 +231,10 @@ const URANIUM=ARMOR.length-1;
 const UPDIG_COST=100000;
 /* Frost Lantern: crafted on Cryon; while carried and switched on, the radar scans 20 rows */
 const LANTERN_RECIPE={v:50,F:30,A:40,C:20},LANTERN_ROWS=20;
+const BOOTS_RECIPE={F:60,N:15,C:30,O:6,R:40};
 const SWORD_RECIPE={plasma:200,D:70,A:50,N:25,C:20};
 const lanternOn=()=>S.lantern&&!S.lanternStow&&S.lanternOn!==false;
-const FAB_ORE=new Set([...Object.keys(SWORD_RECIPE),...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
+const FAB_ORE=new Set([...Object.keys(BOOTS_RECIPE),...Object.keys(SWORD_RECIPE),...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
 const SLUDGE_PICK=PICKS.findIndex(p=>p.sludge);
 const canSludge=()=>S.pick>=SLUDGE_PICK;
 /* mined hazard blocks are kept as materials, by planet: lava, plasma, frozen cracks and rad sludge */
@@ -542,7 +544,7 @@ function switchUsable(){
  const have=ITEMS.filter(i=>itemCount(i.k)>0);
  if(!have.length){say('You have no usable items. Buy health packs, TNT and more at the shop.');return}
  const i=have.findIndex(z=>z.k===S.usel);S.usel=have[(i+1)%have.length].k;sfx.tool();
- say(`${itemName(S.usel)}, ${itemCount(S.usel)} left.`);
+ say(S.usel==='boots'?'Nuclear Rocket Boots, ready. Use item to launch.':`${itemName(S.usel)}, ${itemCount(S.usel)} left.`);
 }
 function useItem(){
  if(!S||paused)return;audio();
@@ -554,6 +556,7 @@ function useItem(){
  if(k==='abio')return useAbio();
  if(k==='amat')return useAmat();
  if(k==='ncore')return useNcore();
+ if(k==='boots')return useBoots();
 }
 /* Uranium Armor: when a creature attacks, 70 damage to every creature within 2 blocks in any direction */
 function uraniumPulse(){if(S.armor<URANIUM)return'';let h=0,k=0,c=0;
@@ -590,6 +593,19 @@ function useAbio(){
  for(const e of enemies.slice())if(e.y>=S.y-6&&e.y<=S.y+12){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
  S.coins+=c;hud();save(false);
  say(`Anti-Biomatter Blast! ${k?`${k} creature${k>1?'s':''} wiped out, plus ${c} coins.`:'No creatures were in range.'} ${S.abio} left.`);
+}
+/* Nuclear Rocket Boots: launch up through open space, up to 10 blocks, stopping under rock.
+   At the top you grab the walls and stay if the space is 3 wide or less; otherwise you drop back down. */
+let bootsT=0;
+function useBoots(){
+ const now=performance.now();if(now-bootsT<600)return;bootsT=now;
+ if(S.y<=0){say('You are at the surface.');return}
+ let n=0;while(n<10&&S.y-n-1>=1&&cell(S.x,S.y-n-1)==='.'&&!enemyAt(S.x,S.y-n-1))n++;
+ play('rumble',{v:.8,rate:1.6});tone(180,.6,{type:'sawtooth',to:900,v:.18});
+ if(!n){say('Rock right above you. The boots need open space to launch.');return}
+ const ty=S.y-n;let l=S.x,r=S.x;while(l-1>=0&&cell(l-1,ty)==='.')l--;while(r+1<W&&cell(r+1,ty)==='.')r++;
+ const grab=r-l+1<=3;
+ move(S.x,ty,grab?-1:0,`Launched up ${n} block${n>1?'s':''}. ${grab?'You grab the walls. ':''}`,grab);
 }
 function useNcore(){
  S.ncore--;boom(true);setTimeout(()=>boom(true),250);tone(50,2.2,{type:'sawtooth',to:20,v:.35});
@@ -840,6 +856,8 @@ function renderShop(note,focusId){
  </div>
  ${S.world==='ice'?`<h3>Fabricator</h3><p>Craft items from ore gathered on every planet. Rad sludge can only be mined on ${THEMES.alien.planet} once you own the ${THEMES.ice.tools[SLUDGE_PICK]}. It can't be sold.</p>
  <p>${THEMES.ice.tools[SLUDGE_PICK]}: mining speed ${PICKS[SLUDGE_PICK].p}, breaks everything, and can mine lava, plasma, rad sludge and frozen cracks on every planet. Digging sideways clears 3 blocks high. A 100,000 coin upgrade, in the pickaxe list once you own it, makes digging up clear 3 wide and 3 blocks up. ${S.pick>=SLUDGE_PICK?'You own it.':`It needs: ${Object.keys(PICK_RECIPE).map(k=>`${matHave(k)} of ${PICK_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.pick<SLUDGE_PICK-1?` You must own the ${T().tools[SLUDGE_PICK-1]} first.`:''}`}</p>
+ <p>Nuclear Rocket Boots: worn alongside your armor, and they never run out. Pick them with Switch usable, then Use item launches you up to 10 blocks through open space. At the top you grab the walls and stay if the space is 3 blocks wide or less, like a shaft you dug; otherwise you drop back down. ${S.boots?'You own them.':`They need: ${Object.keys(BOOTS_RECIPE).map(k=>`${matHave(k)} of ${BOOTS_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
+ <div class="row"><button id="b-craft-boots" ${!S.boots&&Object.keys(BOOTS_RECIPE).every(k=>matHave(k)>=BOOTS_RECIPE[k])?'':'disabled'}>Craft the Nuclear Rocket Boots</button></div>
  <p>Plasma Sword: a melee blade that hits the creature right next to you for 80 damage. While you carry it, it also cuts down any creature the moment it tries to attack you. Plasma can only be mined on ${THEMES.alien.planet} with the ${THEMES.ice.tools[SLUDGE_PICK]}. ${S.weapons.includes('sword')?'You own it.':`It needs: ${Object.keys(SWORD_RECIPE).map(k=>`${matHave(k)} of ${SWORD_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
  <div class="row"><button id="b-craft-sword" ${!S.weapons.includes('sword')&&Object.keys(SWORD_RECIPE).every(k=>matHave(k)>=SWORD_RECIPE[k])?'':'disabled'}>Craft the Plasma Sword</button></div>
  <p>Frost Lantern: while you carry it and it's switched on, your radar scans ${LANTERN_ROWS} rows instead of ${RADAR[RADAR.length-1].n}. Switch it on and off in the pause menu. ${S.lantern?'You own it.':`It needs: ${Object.keys(LANTERN_RECIPE).map(k=>`${matHave(k)} of ${LANTERN_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
@@ -873,6 +891,7 @@ $('shopIn').addEventListener('click',e=>{
   msg=`Sold ${ks.map(k=>nameOf(k)).join(', ')} for ${v} coins.`}
  else if(id==='b-craft-pick'){if(S.pick!==SLUDGE_PICK-1||!Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k]))return;for(const k in PICK_RECIPE)S.inv[k]-=PICK_RECIPE[k];S.pick=SLUDGE_PICK;sfx.win();msg=`Crafted the ${T().tools[S.pick]}! It breaks everything and can mine lava, plasma, rad sludge and frozen cracks.`}
  else if(id==='b-updig'){if(S.upDig||S.coins<UPDIG_COST||S.pick<SLUDGE_PICK)return;S.coins-=UPDIG_COST;S.upDig=true;sfx.buy();msg=`Upgraded! Digging up now clears 3 wide and 3 blocks up.`}
+ else if(id==='b-craft-boots'){if(S.boots||!Object.keys(BOOTS_RECIPE).every(k=>matHave(k)>=BOOTS_RECIPE[k]))return;for(const k in BOOTS_RECIPE){if(MATS.includes(k))S.mats[k]-=BOOTS_RECIPE[k];else S.inv[k]-=BOOTS_RECIPE[k]}S.boots=1;S.usel='boots';sfx.win();msg='Crafted the Nuclear Rocket Boots! They are selected in your usables. Use item to launch up to 10 blocks.'}
  else if(id==='b-craft-sword'){if(S.weapons.includes('sword')||!Object.keys(SWORD_RECIPE).every(k=>matHave(k)>=SWORD_RECIPE[k]))return;for(const k in SWORD_RECIPE){if(MATS.includes(k))S.mats[k]-=SWORD_RECIPE[k];else S.inv[k]-=SWORD_RECIPE[k]}S.weapons.push('sword');sfx.win();msg='Crafted the Plasma Sword! Switch tool to hold it, or it comes out on its own when a creature is right next to you.'}
  else if(id==='b-craft-lantern'){if(S.lantern||!Object.keys(LANTERN_RECIPE).every(k=>matHave(k)>=LANTERN_RECIPE[k]))return;for(const k in LANTERN_RECIPE)S.inv[k]-=LANTERN_RECIPE[k];S.lantern=true;S.lanternOn=true;S.lanternStow=false;sfx.win();msg=`Crafted the Frost Lantern! It's on, and your radar now scans ${LANTERN_ROWS} rows. Switch it off in the pause menu.`}
  else if(id==='b-craft-armor'){if(S.armor!==URANIUM-1||!Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k]))return;for(const k in ARMOR_RECIPE){if(k==='R')S.mats.R-=ARMOR_RECIPE[k];else S.inv[k]-=ARMOR_RECIPE[k]}S.armor=URANIUM;sfx.win();msg='Crafted Uranium Armor! It blocks 70% of damage and pulses 70 damage at every creature within 2 blocks whenever one attacks you.'}
