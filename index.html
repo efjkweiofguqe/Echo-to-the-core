@@ -226,7 +226,10 @@ const PICK_RECIPE={N:30,F:150,A:150,C:60,E:60};
 const ARMOR_RECIPE={u:200,v:100,D:80,E:20,F:20,N:20,A:20,C:20,O:12,R:50};
 const URANIUM=ARMOR.length-1;
 const UPDIG_COST=100000;
-const FAB_ORE=new Set([...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
+/* Frost Lantern: crafted on Cryon; while carried and switched on, the radar scans 20 rows */
+const LANTERN_RECIPE={v:50,F:30,A:40,C:20},LANTERN_ROWS=20;
+const lanternOn=()=>S.lantern&&!S.lanternStow&&S.lanternOn!==false;
+const FAB_ORE=new Set([...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
 const SLUDGE_PICK=PICKS.findIndex(p=>p.sludge);
 const canSludge=()=>S.pick>=SLUDGE_PICK;
 /* mined hazard blocks are kept as materials, by planet: lava, plasma, frozen cracks and rad sludge */
@@ -612,7 +615,7 @@ function status(){
 }
 function radar(){
  if(!S||paused)return;audio();sfx.ping();
- const n=RADAR[S.radar].n,f=[];
+ const n=lanternOn()?Math.max(LANTERN_ROWS,RADAR[S.radar].n):RADAR[S.radar].n,f=[];
  for(let y=Math.max(0,S.y-1);y<S.y+n&&y<=core();y++)for(let x=0;x<W;x++){
   if(x===S.x&&y===S.y)continue;
   const d=Math.abs(x-S.x)+Math.abs(y-S.y),at=` at column ${x+1}, depth ${y}`;
@@ -821,6 +824,7 @@ function renderShop(note,focusId){
  <div class="list">${tierRows('health',HEALTH,i=>`Max health level ${i}, ${HEALTH[i].h} health`)}</div>
  <h3>Weapons and health</h3><p>Your weapons: ${owned}. Find more in ${nameOf('X')}s underground.</p>
  ${S.weapons.length?`<p>Choose which weapons to carry. Switch tool only cycles through the ones you carry.</p><div class="list">${S.weapons.map(w=>{const c=!(S.stowed||[]).includes(w);return`<button id="b-carry-${w}"><b>${wName(w)}</b>: ${c?'carrying. Tap to leave it at the shop':'left at the shop. Tap to carry it'}.</button>`}).join('')}</div><p></p>`:''}
+ ${S.lantern?`<div class="list"><button id="b-lantern-carry"><b>Frost Lantern</b>: ${S.lanternStow?'left at the shop. Tap to carry it':'carrying. Tap to leave it at the shop'}.</button></div><p></p>`:''}
  <div class="list">
   ${S.weapons.map(w=>`<button id="b-upg-${w}"><b>Upgrade ${wName(w)}</b>: range level ${uLvl('r',w)}, damage level ${uLvl('d',w)}, firing rate level ${uLvl('f',w)}.</button>`).join('')}
   <button id="b-pistol" ${!S.weapons.includes('pistol')&&S.coins>=PISTOL?'':'disabled'}><b>${wName('pistol')}</b>, starter weapon. ${S.weapons.includes('pistol')?'Owned':PISTOL+' coins'}.</button>
@@ -829,6 +833,8 @@ function renderShop(note,focusId){
  </div>
  ${S.world==='ice'?`<h3>Fabricator</h3><p>Craft items from ore gathered on every planet. Rad sludge can only be mined on ${THEMES.alien.planet} once you own the ${THEMES.ice.tools[SLUDGE_PICK]}. It can't be sold.</p>
  <p>${THEMES.ice.tools[SLUDGE_PICK]}: mining speed ${PICKS[SLUDGE_PICK].p}, breaks everything, and can mine lava, plasma, rad sludge and frozen cracks on every planet. Digging sideways clears 3 blocks high. A 100,000 coin upgrade, in the pickaxe list once you own it, makes digging up clear 3 wide and 3 blocks up. ${S.pick>=SLUDGE_PICK?'You own it.':`It needs: ${Object.keys(PICK_RECIPE).map(k=>`${matHave(k)} of ${PICK_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.pick<SLUDGE_PICK-1?` You must own the ${T().tools[SLUDGE_PICK-1]} first.`:''}`}</p>
+ <p>Frost Lantern: while you carry it and it's switched on, your radar scans ${LANTERN_ROWS} rows instead of ${RADAR[RADAR.length-1].n}. Switch it on and off in the pause menu. ${S.lantern?'You own it.':`It needs: ${Object.keys(LANTERN_RECIPE).map(k=>`${matHave(k)} of ${LANTERN_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
+ <div class="row"><button id="b-craft-lantern" ${!S.lantern&&Object.keys(LANTERN_RECIPE).every(k=>matHave(k)>=LANTERN_RECIPE[k])?'':'disabled'}>Craft the Frost Lantern</button></div>
  <p>Uranium Armor: blocks 70% of damage, and every time a creature attacks you it sends out a pulse that does 70 damage to every creature within 2 blocks in any direction. ${S.armor>=URANIUM?'You own it.':`It needs: ${Object.keys(ARMOR_RECIPE).map(k=>`${matHave(k)} of ${ARMOR_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.armor<URANIUM-1?` You must own the ${T().armor[URANIUM-1]} first.`:''}`}</p>
  <div class="row"><button id="b-craft-armor" ${S.armor===URANIUM-1&&Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k])?'':'disabled'}>Craft Uranium Armor</button></div>
  <div class="row"><button id="b-craft-pick" ${S.pick===SLUDGE_PICK-1&&Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k])?'':'disabled'}>Craft the ${THEMES.ice.tools[SLUDGE_PICK]}</button></div>
@@ -849,7 +855,8 @@ $('shopIn').addEventListener('click',e=>{
  if(id==='b-go'||id==='b-go2'){refreshArm=false;closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
  let msg='';
  if(id.startsWith('b-upg-')){openUpg(id.slice(6));return}
- if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
+ if(id==='b-lantern-carry'){S.lanternStow=!S.lanternStow;msg=S.lanternStow?'Left the Frost Lantern at the shop.':'Carrying the Frost Lantern.'}
+ else if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
  else if(id==='b-sell'){const v=oreValue();S.coins+=v;S.inv={};sfx.coin(60);msg=`Sold your ore for ${v} coins.`}
  else if(id==='b-sellsel'){const ks=[...document.querySelectorAll('#sellPick input:checked')].map(c=>c.value).filter(k=>S.inv[k]);
   if(!ks.length){say('Nothing checked. Check the ore you want to sell first.');return}
@@ -857,6 +864,7 @@ $('shopIn').addEventListener('click',e=>{
   msg=`Sold ${ks.map(k=>nameOf(k)).join(', ')} for ${v} coins.`}
  else if(id==='b-craft-pick'){if(S.pick!==SLUDGE_PICK-1||!Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k]))return;for(const k in PICK_RECIPE)S.inv[k]-=PICK_RECIPE[k];S.pick=SLUDGE_PICK;sfx.win();msg=`Crafted the ${T().tools[S.pick]}! It breaks everything and can mine lava, plasma, rad sludge and frozen cracks.`}
  else if(id==='b-updig'){if(S.upDig||S.coins<UPDIG_COST||S.pick<SLUDGE_PICK)return;S.coins-=UPDIG_COST;S.upDig=true;sfx.buy();msg=`Upgraded! Digging up now clears 3 wide and 3 blocks up.`}
+ else if(id==='b-craft-lantern'){if(S.lantern||!Object.keys(LANTERN_RECIPE).every(k=>matHave(k)>=LANTERN_RECIPE[k]))return;for(const k in LANTERN_RECIPE)S.inv[k]-=LANTERN_RECIPE[k];S.lantern=true;S.lanternOn=true;S.lanternStow=false;sfx.win();msg=`Crafted the Frost Lantern! It's on, and your radar now scans ${LANTERN_ROWS} rows. Switch it off in the pause menu.`}
  else if(id==='b-craft-armor'){if(S.armor!==URANIUM-1||!Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k]))return;for(const k in ARMOR_RECIPE){if(k==='R')S.mats.R-=ARMOR_RECIPE[k];else S.inv[k]-=ARMOR_RECIPE[k]}S.armor=URANIUM;sfx.win();msg='Crafted Uranium Armor! It blocks 70% of damage and pulses 70 damage at every creature within 2 blocks whenever one attacks you.'}
  else if(id==='b-craft-ncore'){if(!Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k]))return;for(const k in RECIPE){if(k==='R')S.mats.R-=RECIPE[k];else S.inv[k]-=RECIPE[k]}S.ncore=(S.ncore||0)+1;sfx.win();msg=`Crafted a Nuclear Core! You have ${S.ncore}. Pick it with Switch usable.`}
  else if(id==='b-pistol'){S.coins-=PISTOL;S.weapons.unshift('pistol');S.tool=0;sfx.buy();msg=`Bought the ${wName('pistol')}. Use Switch tool to hold it.`}
@@ -908,6 +916,7 @@ function renderMenu(){
   <button id="m-voice">Voice: ${S.voice==='sr'?'screen reader':'built-in fast voice'}. Tap to switch.</button>
   <button id="m-volup">Sound louder</button>
   <button id="m-voldn">Sound quieter</button>
+  ${S.lantern&&!S.lanternStow?`<button id="m-lantern" aria-pressed="${lanternOn()}">Frost Lantern: ${lanternOn()?'on':'off'}</button>`:''}
   <button id="m-help">How to play</button>
  </div>
  <details id="rfMain" class="pickbox" ${rfMainOpen?'open':''}><summary>Filtering</summary>
@@ -950,6 +959,7 @@ document.addEventListener('change',e=>{const c=e.target;if(!c.classList||!c.clas
 function openMenu(){if(!S)return;resetArm=false;renderMenu();openPanel('pMenu')}
 $('menuIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
+ if(id==='m-lantern'){S.lanternOn=!lanternOn();save();renderMenu();const b2=$('m-lantern');if(b2)b2.focus();say(`Frost Lantern ${S.lanternOn?`on. Radar scans ${LANTERN_ROWS} rows`:`off. Radar scans ${RADAR[S.radar].n} rows`}.`);return}
  if(id==='m-rf-clear'){S.rf=S.rf||{};S.rf[S.world]=[];save();renderMenu();say('Radar will call out every ore again.');const b2=$('m-rf-clear');if(b2)b2.focus();return}
  if(id==='m-resume'){closePanels();say(`Column ${S.x+1}, depth ${S.y}.`);return}
  if(id==='m-weapons'){renderWeapons();$('menuIn').querySelector('h2').focus();return}
