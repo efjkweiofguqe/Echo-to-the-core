@@ -695,13 +695,15 @@ function useSporeBomb(){
  for(const e of list){e.charm=now+CHARM_MS;e.mineT=now+800}
  say(list.length?`Spore Bomb! ${list.length} creature${list.length>1?'s are':' is'} mining ore for you for 1 minute. ${S.sbomb} left.`:`Spore Bomb! No creatures were close enough. ${S.sbomb} left.`);hud();save(false);
 }
-/* charmed creatures dig the nearest ore within 10 blocks of themselves and hand it to you */
+/* charmed creatures keep finding and digging the nearest ore, however far, and hand it to you */
 let charmMsgT=0,charmGot=[];
 function charmTick(now){
  for(const e of enemies){if(!e.charm)continue;
   if(now>=e.charm){e.charm=0;e.at=now+2500;say(`The spores wore off. The ${T().enemy[e.k]} is hostile again.`);continue}
   if(now<e.mineT)continue;e.mineT=now+1500;
-  let best=null,bd=99;for(let dy=-10;dy<=10;dy++)for(let dx=-10;dx<=10;dx++){const x=e.x+dx,y=e.y+dy,d=Math.abs(dx)+Math.abs(dy);if(d>10||d>=bd||x<0||x>=W||y<1||y>=core())continue;const t=cell(x,y);if(ORES[t]&&!(x===S.x&&y===S.y)&&!enemyAt(x,y)){bd=d;best={x,y,t}}}
+  let best=null,bd=1e9;
+  /* search outward row by row, as far as it takes (up to 400 rows away), for the nearest ore */
+  for(let r=0;r<=400&&r<bd;r++)for(const y of r?[e.y-r,e.y+r]:[e.y]){if(y<1||y>=core())continue;for(let x=0;x<W;x++){const d=Math.abs(x-e.x)+r;if(d>=bd)continue;const t=cell(x,y);if(ORES[t]&&!(x===S.x&&y===S.y)&&!enemyAt(x,y)){bd=d;best={x,y,t}}}}
   if(!best)continue;dmg.delete(best.x+','+best.y);S.mods[best.x+','+best.y]='.';e.x=best.x;e.y=best.y;S.inv[best.t]=(S.inv[best.t]||0)+1;charmGot.push(best.t);
   play('coin',{v:.5,rate:1.2,pan:Math.max(-1,Math.min(1,(e.x-S.x)/4))})}
  if(charmGot.length&&now>=charmMsgT){const c={};for(const k of charmGot)c[k]=(c[k]||0)+1;say(`Your creatures mined ${Object.keys(c).map(k=>oreCount(k,c[k])).join(', ')}.`);charmGot=[];charmMsgT=now+3000;hud()}
@@ -990,7 +992,7 @@ function renderShop(note,focusId){
  ${S.world==='fung'?`<h3>Fabricator</h3><p>Fungara's fabricator crafts gear from ore gathered on every planet.</p>
  <p>Titan Tracker: while you carry it and it's switched on, it hums when you're within ${TRACKER_RANGE} blocks of the cave where a Cave Titan or Colossal Titan sleeps, faster and louder as you get closer, and from the side it's on. Switch it on and off in the pause menu. ${S.tracker?'You own it.':`It needs: ${Object.keys(TRACKER_RECIPE).map(k=>`${matHave(k)} of ${TRACKER_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
  <div class="row"><button id="b-craft-tracker" ${!S.tracker&&Object.keys(TRACKER_RECIPE).every(k=>matHave(k)>=TRACKER_RECIPE[k])?'':'disabled'}>Craft the Titan Tracker</button></div>
- <p>Spore Bomb: one use. Every creature within a 10 by 10 area around you stops fighting and mines nearby ore for you for 1 minute. Spore sacks only come from the Colossal Titan. You have ${S.sbomb||0}. It needs: ${Object.keys(SBOMB_RECIPE).map(k=>`${matHave(k)} of ${SBOMB_RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
+ <p>Spore Bomb: one use. Every creature within a 10 by 10 area around you stops fighting and mines ore for you for 1 minute, going after the nearest ore wherever it is. Spore sacks only come from the Colossal Titan. You have ${S.sbomb||0}. It needs: ${Object.keys(SBOMB_RECIPE).map(k=>`${matHave(k)} of ${SBOMB_RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
  <div class="row"><button id="b-craft-sbomb" ${Object.keys(SBOMB_RECIPE).every(k=>matHave(k)>=SBOMB_RECIPE[k])?'':'disabled'}>Craft a Spore Bomb</button></div>`:''}
  <h3>Refresh world</h3><p>Builds a brand new world on ${T().planet} with fresh ore and caves. All your tunnels are deleted. You keep your coins, ore, upgrades, weapons and items, and this does not count as a trip to the core.</p>
  ${refreshArm?`<p class="note">Are you sure? Every tunnel you have dug on ${T().planet} will be gone. This cannot be undone.</p><div class="row"><button id="b-refresh-yes" class="pri">Yes, refresh world</button><button id="b-refresh-no">Cancel</button></div>`:`<div class="row"><button id="b-refresh">Refresh world</button></div>`}
