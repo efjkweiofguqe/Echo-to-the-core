@@ -83,7 +83,33 @@ button:disabled{opacity:.45;cursor:default}
     <p>Dig 2,000 layers down to the core. Sell your ore at the surface shop, buy better pickaxes, and listen for worms, bats and bubbling lava.</p>
     <p class="note">On iPhone with VoiceOver: turn the rotor to Direct Touch, then swipe on the game area. Swipe down to dig down, left and right to dig sideways, up to climb. Tap for radar, touch and hold for status. The buttons under the game do the same things.</p>
     <p class="note" id="giftNote" hidden></p>
-    <div class="row"><button id="play" class="pri">Play</button><button id="acctBtn" hidden>Account</button><button id="help1">How to play</button><button id="newGame">Start a brand new game</button></div>
+    <div class="row"><button id="play" class="pri">Play</button><button id="acctBtn" hidden>Account</button><button id="help1">How to play</button><button id="newGame">Start a brand new game</button><button id="mpBtn" hidden>Multiplayer</button></div>
+  </div>
+</section>
+
+<section id="pMp" class="panel" hidden>
+  <div class="in">
+    <h2 tabindex="-1">Multiplayer</h2>
+    <p>Share a campaign with up to 3 friends: the same planets, tunnels, creatures and trips to the core. Each player keeps their own coins and gear, saved on the world. The world only plays when at least 2 players are here, and a trip counts once 2 players reach the core.</p>
+    <p id="mpStatus" class="note" role="status"></p>
+    <div id="mpNeedAcct" hidden><div class="row"><button id="mpAcct">Open account</button></div></div>
+    <div id="mpForm" hidden>
+      <div class="row"><button id="mpCreate" class="pri">Create a multiplayer world</button></div>
+      <label for="mpCode">Invite code</label>
+      <input id="mpCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8">
+      <div class="row"><button id="mpJoin">Join with this code</button></div>
+      <h3 id="mpListHead" hidden>Your multiplayer worlds</h3>
+      <div class="row" id="mpList"></div>
+    </div>
+    <div class="row"><button id="mpBack">Back</button></div>
+  </div>
+</section>
+
+<section id="pWait" class="panel" hidden>
+  <div class="in">
+    <h2 tabindex="-1">Waiting for players</h2>
+    <p id="mpWaitText" role="status"></p>
+    <div class="row"><button id="mpWaitLeave">Leave multiplayer world</button></div>
   </div>
 </section>
 
@@ -616,7 +642,7 @@ function uraniumPulse(){if(S.armor<URANIUM)return'';let h=0,k=0,c=0;
  for(const e of enemies.slice())if(Math.abs(e.x-S.x)<=2&&Math.abs(e.y-S.y)<=2){h++;e.hp-=70;if(e.hp<=0){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}}
  if(!h)return'';S.coins+=c;play('zap',{v:.9,rate:.6});
  return`. Uranium pulse hits ${h} creature${h>1?'s':''}${k?`, ${k} defeated, plus ${c} coins`:''}`}
-const killCoins=e=>e.k==='T'||e.k==='C'?titanLoot(e):Math.round((e.k==='w'?8:6)*lootMult()*(1+e.y/400));
+const killCoins=e=>(mpKill(e),e.k==='T'||e.k==='C')?titanLoot(e):Math.round((e.k==='w'?8:6)*lootMult()*(1+e.y/400));
 /* Cave Titan: about one per Fungara world, sleeping in a big cave */
 const TITAN_ORES=['E','F','N','A','C','O'];
 /* Colossal Titan: twice the Cave Titan's health; only 1 Fungara world in 5 has one, in a different big cave; drops double */
@@ -733,7 +759,7 @@ function oreValue(){let v=0;const m=lootMult();for(const k in S.inv)v+=S.inv[k]*
 function status(){
  if(!S||paused)return;audio();
  const where=S.y===0?'On the surface, by the shop.':`${core()-S.y} to the core.`;
- say(`Column ${S.x+1}, depth ${S.y}. ${where} Health ${S.hp} of ${mhp()}. Holding ${toolName(curTool())}. Health packs ${S.packs}. Selected usable: ${itemName(S.usel||'pack')}, ${itemCount(S.usel||'pack')} left. Ore worth ${oreValue()} coins. ${S.coins} coins. Left: ${desc(S.x-1,S.y)}. Right: ${desc(S.x+1,S.y)}. Below: ${desc(S.x,S.y+1)}. Above: ${desc(S.x,S.y-1)}.`);
+ say(`Column ${S.x+1}, depth ${S.y}. ${where} Health ${S.hp} of ${mhp()}. Holding ${toolName(curTool())}. Health packs ${S.packs}. Selected usable: ${itemName(S.usel||'pack')}, ${itemCount(S.usel||'pack')} left. Ore worth ${oreValue()} coins. ${S.coins} coins. Left: ${desc(S.x-1,S.y)}. Right: ${desc(S.x+1,S.y)}. Below: ${desc(S.x,S.y+1)}. Above: ${desc(S.x,S.y-1)}.${mpPartners().map(q=>` Partner ${q.name}: column ${q.x+1}, depth ${q.y}, health ${q.hp}.`).join('')}`);
 }
 function radar(){
  if(!S||paused)return;audio();sfx.ping();
@@ -751,29 +777,33 @@ function radar(){
  const dg=z=>z.p<2?0:1;
  f.sort((a,b)=>dg(a)-dg(b)||(dg(a)===0?((S.hazFirst?b.p-a.p:a.p-b.p)||a.d-b.d):(rk(a)-rk(b)||b.v-a.v||a.d-b.d)));
  const rows=n===1?`depth ${S.y}`:`depths ${S.y} to ${Math.min(core(),S.y+n-1)}`;
+ for(const q of mpPartners().sort((a,b)=>Math.abs(a.y-S.y)-Math.abs(b.y-S.y)))f.unshift({s:`Partner ${q.name} at column ${q.x+1}, depth ${q.y}`});
  if(!f.length){say(`Radar: nothing on ${rows}.`);return}
  say(`Radar. ${f.map(z=>z.s).join('. ')}.`);
 }
 
 /* ---------- enemies ---------- */
-function addEnemy(k,x,y){const d=diff()*(1+y/1500);
+function addEnemy(k,x,y){const d=diff()*(1+y/1500),id=`${S.seed}:${k}:${x},${y}`;if(MP.on&&MP.kills.has(id))return;const n0=enemies.length;addEnemy2(k,x,y,d);if(enemies.length>n0)enemies[enemies.length-1].id=id}
+function addEnemy2(k,x,y,d){
  if(k==='T'||k==='C'){const mul=k==='C'?2:1;enemies.push({k,x,y,hp:Math.min(500*mul,300*mul*(1+.2*trips())),dm:18*d,iv:k==='C'?5000:4000,nx:0,at:0,snd:0});return}enemies.push({k,x,y,hp:(k==='w'?7:4)*d*(offEarth()?1.5:1),dm:(k==='w'?9:6)*d,iv:(k==='w'?1500:850)/Math.min(1.8,Math.sqrt(diff()))*(k==='b'&&offEarth()?1.5:1),nx:0,at:0,snd:0})}
 function spawnAhead(){
  while(spawnedTo<S.y+12&&spawnedTo<core()-1){
   const y=++spawnedTo;if(y<10)continue;
+  /* in multiplayer every player rolls the same creatures for a row */
+  let ri=0;const rnd=()=>MP.on?h(++ri,y,31337):Math.random();
   /* Earth: up to 3 creatures in any 15 rows, never within 4 rows of another. Vorr and Cryon: up to 2, never within 6 rows */
   const off=offEarth(),cap=off?2:3;
   const open=[];for(let i=0;i<W;i++)if(cell(i,y)==='.'&&!enemyAt(i,y))open.push(i);
   const floor=open.filter(i=>isSolid(cell(i,y+1)));
   const gap=off?6:4;
   const near=()=>enemies.filter(e=>Math.abs(e.y-y)<15).length<cap&&!enemies.some(e=>Math.abs(e.y-y)<gap);
-  if(floor.length&&near()&&Math.random()<(.03+nd(y)/2000*.09)*2){const fx=floor[Math.floor(Math.random()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
-  if(open.length&&near()&&Math.random()<.18)addEnemy('b',open[Math.floor(Math.random()*open.length)],y);
+  if(floor.length&&near()&&rnd()<(.03+nd(y)/2000*.09)*2){const fx=floor[Math.floor(rnd()*floor.length)];addEnemy('w',fx,y);open.splice(open.indexOf(fx),1)}
+  if(open.length&&near()&&rnd()<.18)addEnemy('b',open[Math.floor(rnd()*open.length)],y);
   const ts=titanSite();if(ts&&ts.y===y&&!titanDead()&&!enemies.some(e=>e.k==='T'))addEnemy('T',ts.x,ts.y);
   const cs=colossalSite();if(cs&&cs.y===y&&!colossalDead()&&!enemies.some(e=>e.k==='C'))addEnemy('C',cs.x,cs.y);
   /* Earth has few caves, so some creatures sit trapped in one-block pockets of air inside the rock */
-  if(!off&&near()&&Math.random()<.07){const sol=[];for(let i=0;i<W;i++){const t=cell(i,y);if(isSolid(t)&&!ORES[t]&&t!=='X'&&t!=='K'&&!enemyAt(i,y)&&!(i===S.x&&Math.abs(y-S.y)<3))sol.push(i)}
-   if(sol.length){const px=sol[Math.floor(Math.random()*sol.length)];S.mods[px+','+y]='.';dmg.delete(px+','+y);addEnemy(Math.random()<.6?'w':'b',px,y)}}
+  if(!off&&near()&&rnd()<.07){const sol=[];for(let i=0;i<W;i++){const t=cell(i,y);if(isSolid(t)&&!ORES[t]&&t!=='X'&&t!=='K'&&!enemyAt(i,y)&&!(i===S.x&&Math.abs(y-S.y)<3))sol.push(i)}
+   if(sol.length){const px=sol[Math.floor(rnd()*sol.length)];S.mods[px+','+y]='.';dmg.delete(px+','+y);addEnemy(rnd()<.6?'w':'b',px,y)}}
  }
  if(enemies.length>45)enemies=enemies.filter(e=>Math.abs(e.y-S.y)<30);
 }
@@ -798,6 +828,7 @@ function hurt(n,why,cause){
 function toSurface(){if(air&&air.timer)clearTimeout(air.timer);air=null;S.x=4;S.y=0;S.hp=mhp();dmg.clear();enemies=enemies.filter(e=>e.y>15);spawnAhead()}
 function die(){const d=S.y,why=killedBy;killedBy='';sfx.die();toSurface();save();openShop(`You died at depth ${d}${why?`, killed by ${why}`:''}. You are back at the surface with full health, and you kept everything you dug.`)}
 function win(){
+ if(MP.on){mpReachCore();return}
  S.wins[S.world]++;const n=S.wins[S.world],tw=totalWins(),place=nameOf('K');
  S.seed=newSeed();S.mods={};sweptBelow.clear();climb.clear();enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();
  let m=`You reached ${place}! Trip ${n} complete. The world has been rebuilt: enemies are tougher and ore is worth more.`;
@@ -828,6 +859,7 @@ function trackerTick(now){
 function tick(){
  if(!S||paused)return;
  const now=performance.now();
+ mpSync(now);
  trackerTick(now);
  charmTick(now);
  for(const e of enemies.slice()){
@@ -919,12 +951,12 @@ function drawPlayer(px,py,cs,c){
 }
 
 /* ---------- panels ---------- */
-const panels=['pStart','pShop','pMenu','pHelp','pAcct','pUpg'];
+const panels=['pStart','pShop','pMenu','pHelp','pAcct','pUpg','pMp','pWait'];
 /* while any screen (start, shop, menu, help, account, upgrades) is open, the game buttons are hidden so they don't get in the way */
 function syncApp(){$('app').hidden=panels.some(p=>!$(p).hidden)}
 {const mo=new MutationObserver(syncApp);panels.forEach(p=>mo.observe($(p),{attributes:true,attributeFilter:['hidden']}));syncApp()}
 function openPanel(id){paused=true;panels.forEach(p=>$(p).hidden=p!==id);const h2=$(id).querySelector('h2');if(h2)h2.focus()}
-function closePanels(){panels.forEach(p=>$(p).hidden=true);paused=false;hud();try{$('bD').focus()}catch(e){}}
+function closePanels(){if(MP.on&&!MP.ready){openPanel('pWait');mpCheck();return}panels.forEach(p=>$(p).hidden=true);paused=false;hud();try{$('bD').focus()}catch(e){}}
 
 /* pickaxes are bought in order; skips a pickaxe only sold on the other planet */
 function prevPick(i){for(let j=i-1;j>0;j--)if(!(PICKS[j].w&&PICKS[j].w!==S.world))return j;return 0}
@@ -1005,6 +1037,7 @@ $('shopIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
  if(id==='b-refresh'){refreshArm=true;renderShop(null,'b-refresh-no');say('Are you sure? Every tunnel you have dug will be gone. This cannot be undone. Choose Yes, refresh world, or Cancel.');return}
  if(id==='b-refresh-no'){refreshArm=false;renderShop('World kept as it is.','b-refresh');say('World kept as it is.');return}
+ if(id==='b-refresh-yes'&&MP.on){refreshArm=false;mpNewWorld(S.world,'The world was refreshed for everyone. Fresh ore and caves are waiting below.');return}
  if(id==='b-refresh-yes'){refreshArm=false;S.seed=newSeed();S.mods={};sweptBelow.clear();climb.clear();enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();save(true);const m='The world has been refreshed. Fresh ore and caves are waiting below.';renderShop(m,'b-go');say(m);hud();return}
  if(id==='b-go'||id==='b-go2'){refreshArm=false;closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
  let msg='';
@@ -1077,6 +1110,7 @@ function renderMenu(){
   <button id="m-voldn">Sound quieter</button>
   ${S.tracker&&!S.trackerStow?`<button id="m-tracker" aria-pressed="${trackerOn()}">Titan Tracker: ${trackerOn()?'on':'off'}</button>`:''}
   ${S.lantern&&!S.lanternStow?`<button id="m-lantern" aria-pressed="${lanternOn()}">Frost Lantern: ${lanternOn()?'on':'off'}</button>`:''}
+  ${MP.on?`<button id="m-mpinfo">Multiplayer world ${spell(MP.code)}. Players here: ${mpHere().map(mpName).join(', ')}.</button><button id="m-mpleave">Leave multiplayer world</button>`:''}
   <button id="m-help">How to play</button>
  </div>
  <details id="rfMain" class="pickbox" ${rfMainOpen?'open':''}><summary>Filtering</summary>
@@ -1119,6 +1153,8 @@ document.addEventListener('change',e=>{const c=e.target;if(!c.classList||!c.clas
 function openMenu(){if(!S)return;resetArm=false;renderMenu();openPanel('pMenu')}
 $('menuIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
+ if(id==='m-mpleave'){mpLeave();return}
+ if(id==='m-mpinfo'){say(`Invite code ${spell(MP.code)}. ${mpHere().length} players here: ${mpHere().map(mpName).join(', ')}.`);return}
  if(id==='m-tracker'){S.trackerOn=!trackerOn();save();renderMenu();const b2=$('m-tracker');if(b2)b2.focus();say(`Titan Tracker ${S.trackerOn?'on':'off'}.`);return}
  if(id==='m-lantern'){S.lanternOn=!lanternOn();save();renderMenu();const b2=$('m-lantern');if(b2)b2.focus();say(`Frost Lantern ${S.lanternOn?`on. Radar scans ${LANTERN_ROWS} rows`:`off. Radar scans ${RADAR[S.radar].n} rows`}.`);return}
  if(id==='m-rf-clear'){S.rf=S.rf||{};S.rf[S.world]=[];save();renderMenu();say('Radar will call out every ore again.');const b2=$('m-rf-clear');if(b2)b2.focus();return}
@@ -1126,6 +1162,7 @@ $('menuIn').addEventListener('click',e=>{
  if(id==='m-weapons'){renderWeapons();$('menuIn').querySelector('h2').focus();return}
  if(id==='m-back'){renderMenu();$('m-weapons').focus();return}
  if(id==='m-surface'){toSurface();save();openShop('Back at the surface with full health.');return}
+ if(id.startsWith('m-travel-')&&MP.on){const w=id.slice(9);mpNewWorld(w,`The team traveled to ${THEMES[w].planet}. The world there starts fresh.`);return}
  if(id.startsWith('m-travel-')){S.world=id.slice(9);S.seed=newSeed();S.mods={};sweptBelow.clear();climb.clear();enemies=[];spawnedTo=0;S.deep=0;toSurface();save();
   openShop(S.world==='fung'?`Welcome to ${T().planet}, a world of giant glowing mushroom caves 6,000 deep. Listen for spore crawlers and glow moths, watch for toxic spore pools, and beware the rare Cave Titan. Fungara has its own fabricator.`:S.world==='ice'?`Welcome to ${T().planet}, a frozen moon 4,000 deep. Your ${T().tool}s start in the shop. Listen for ice crawlers and frost wraiths, and watch out for frozen cracks. The fabricator is in this shop.`:S.world==='alien'?`Welcome to ${T().planet}. Your pickaxe is now the ${T().tools[S.pick]}. It works the same way. Listen for burrowers and drones, and watch out for plasma.`:'Welcome back to Earth.');return}
  if(id==='m-voice'){S.voice=S.voice==='sr'?'tts':'sr';save();renderMenu();$('m-voice').focus();say(S.voice==='sr'?'Using your screen reader.':'Using the built-in fast voice.');return}
@@ -1191,7 +1228,7 @@ function cloudSave(force){
  cBusy=true;lastCloud=now;const o=Object.assign({},S);delete o.mods;
  cdb.doc(`data/users/${uid}/save`).set({t:S.t||now,state:JSON.stringify(o),dug:packDug()}).catch(e=>{if(e&&(e.code==='invalid_argument'||e.code==='permission_denied'||e.code==='not_granted'))cdb=null}).finally(()=>{cBusy=false;if(cPend){cPend=false;cloudSave(true)}});
 }
-function save(force=true){if(!S)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave(force)}
+function save(force=true){if(!S)return;if(MP.on){S.t=Date.now();if(force)mpSaveGear();return}S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave(force)}
 function applyState(st){S=Object.assign(fresh(),st||{});if(!(st&&st.pv)&&S.pick>=7)S.pick++;S.pv=2;S.wins=Object.assign({earth:0,alien:0,ice:0,fung:0},S.wins||{});S.mats=S.mats||{};enemies=[];dmg.clear();spawnedTo=Math.max(0,S.y-12);spawnAhead();camY=S.y-4;hud();setPlay()}
 function setPlay(){if($('pStart').hidden)return;const b=$('play');b.disabled=false;b.textContent=(S.y>0||S.coins||totalWins()||S.weapons.length)?`Continue, depth ${S.y}, ${S.coins} coins`:'Play'}
 async function cloudInit(){
@@ -1233,7 +1270,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&$('pSta
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 /* ---------- accounts on the GitHub version (Firebase) ---------- */
 const onGH=/github\.io$/i.test(location.hostname);
-const FBCFG={apiKey:"AIzaSyB-z492Utw8gGGfU6UC-OdGk0Qe2lbUMXg",authDomain:"echo-to-the-core.firebaseapp.com",projectId:"echo-to-the-core",storageBucket:"echo-to-the-core.firebasestorage.app",messagingSenderId:"572546325407",appId:"1:572546325407:web:186d06c137c32e17a57baa"};
+const FBCFG={apiKey:"AIzaSyB-z492Utw8gGGfU6UC-OdGk0Qe2lbUMXg",authDomain:"echo-to-the-core.firebaseapp.com",projectId:"echo-to-the-core",databaseURL:"https://echo-to-the-core-default-rtdb.firebaseio.com",storageBucket:"echo-to-the-core.firebasestorage.app",messagingSenderId:"572546325407",appId:"1:572546325407:web:186d06c137c32e17a57baa"};
 const EMAIL_END='@players.echo-to-the-core.game';
 let fbAuth=null,fbStore=null,fbUser=null,pendingCloud=null;
 const acctName=u=>u?(u.email&&u.email.endsWith(EMAIL_END)?u.email.slice(0,-EMAIL_END.length):(u.displayName||u.email||'player')):'';
@@ -1281,7 +1318,7 @@ async function fbSignedIn(u){
 async function fbInit(){
  $('acctBtn').hidden=false;acctUI();
  const base='https://www.gstatic.com/firebasejs/10.12.2/';
- try{await loadScript(base+'firebase-app-compat.js');await loadScript(base+'firebase-auth-compat.js');await loadScript(base+'firebase-firestore-compat.js')}
+ try{await loadScript(base+'firebase-app-compat.js');await loadScript(base+'firebase-auth-compat.js');await loadScript(base+'firebase-firestore-compat.js');await loadScript(base+'firebase-database-compat.js')}
  catch(e){cloudTried=true;setPlay();$('acctStatus').textContent='The account service could not be reached. Your progress is saved on this device.';return}
  firebase.initializeApp(FBCFG);fbAuth=firebase.auth();fbStore=firebase.firestore();
  fbAuth.getRedirectResult().catch(e=>acctMsg(authErr(e)));
@@ -1301,6 +1338,159 @@ $('acctGoogle').addEventListener('click',async()=>{if(!fbAuth){acctMsg('Still co
 $('acctSignOut').addEventListener('click',async()=>{save();cdb=null;uid=null;try{await fbAuth.signOut()}catch(e){}$('acctStatus').textContent='';acctMsg('Signed out. This device keeps its own copy of your progress.');acctUI()});
 $('useCloud').addEventListener('click',()=>{const p=pendingCloud;if(!p)return;useCloudState(p.d);cdb=p.adapter;uid=p.uid;pendingCloud=null;acctMsg(`Loaded your account save: ${summary(S)}.`);acctUI();setPlay()});
 $('useLocal').addEventListener('click',()=>{const p=pendingCloud;if(!p)return;cdb=p.adapter;uid=p.uid;pendingCloud=null;save();acctMsg(`Kept this device's save and saved it to your account: ${summary(S)}.`);acctUI()});
+
+/* ===================== Multiplayer (GitHub version, Firebase Realtime Database) =====================
+   Shared per world: planet, seed, trips, tunnels, creature kills. Each player keeps their own coins and gear,
+   saved on the world. Play only while at least 2 players are here. A trip counts once 2 players reach the core. */
+const MPMOCK=/[?&]mpmock=([A-Za-z0-9]+)/.exec(location.search);
+const MP={on:false,code:null,meta:null,members:{},online:{},pos:{},ready:false,round:0,subs:[],kills:new Set(),db:null,uid:null,name:'',lastPos:'',posT:0,gearT:0,dugT:0,dugSent:'',partnerSnd:{}};
+const MP_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const spell=c=>c.split('').join(' ');
+/* database adapter: the real Firebase one, or a local stand-in for testing in two tabs */
+function mpMockDB(){
+ const K='mpmock-db',get=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}},put=t=>localStorage.setItem(K,JSON.stringify(t));
+ const subs=[];const at=(t,p)=>p.split('/').filter(Boolean).reduce((o,k)=>o==null?undefined:o[k],t);
+ const setAt=(t,p,v)=>{const ks=p.split('/').filter(Boolean);let o=t;for(let i=0;i<ks.length-1;i++){if(typeof o[ks[i]]!=='object'||o[ks[i]]===null)o[ks[i]]={};o=o[ks[i]]}if(v===null||v===undefined)delete o[ks[ks.length-1]];else o[ks[ks.length-1]]=JSON.parse(JSON.stringify(v))};
+ const fire=()=>{const t=get();for(const s of subs)s.cb(at(t,s.p)??null)};
+ addEventListener('storage',e=>{if(e.key===K)fire()});
+ const onExit=[];addEventListener('pagehide',()=>{const t=get();for(const p of onExit)setAt(t,p,null);put(t)});
+ return{ref:p=>({
+  set:async v=>{const t=get();setAt(t,p,v);put(t);fire()},
+  update:async o=>{const t=get();for(const k in o)setAt(t,p+'/'+k,o[k]);put(t);fire()},
+  get:async()=>at(get(),p)??null,
+  on:cb=>{const s={p,cb};subs.push(s);setTimeout(()=>cb(at(get(),p)??null),0);return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}},
+  removeOnExit:()=>onExit.push(p),
+  transaction:async fn=>{const t=get();const v=fn(at(t,p)??null);if(v===undefined)return{committed:false};setAt(t,p,v);put(t);fire();return{committed:true}}
+ })}
+}
+function mpRealDB(){const d=firebase.database();return{ref:p=>{const r=d.ref(p);return{
+  set:v=>r.set(v),update:o=>r.update(o),get:async()=>(await r.get()).val(),
+  on:cb=>{const h=s=>cb(s.val());r.on('value',h);return()=>r.off('value',h)},
+  removeOnExit:()=>r.onDisconnect().remove(),
+  transaction:async fn=>{const res=await r.transaction(c=>{const v=fn(c);return v===undefined?undefined:v});return{committed:res.committed}}}}}}
+function mpDB(){if(MP.db)return MP.db;if(MPMOCK){MP.db=mpMockDB();MP.uid='mock-'+MPMOCK[1];MP.name=MPMOCK[1];return MP.db}
+ if(typeof firebase==='undefined'||!firebase.database||!fbUser)return null;MP.db=mpRealDB();MP.uid=fbUser.uid;MP.name=acctName(fbUser);return MP.db}
+const mpAvail=()=>!!MPMOCK||onGH;
+const mpPath=s=>`mp/${MP.code}/${s}`;
+function mpMsg(m){$('mpStatus').textContent=m;say(m)}
+const mpMembers=()=>Object.keys(MP.members||{});
+const mpHere=()=>mpMembers().filter(u=>MP.online[u]);
+const mpName=u=>(MP.members[u]&&MP.members[u].name)||'partner';
+/* the multiplayer screen on the main menu */
+async function mpOpen(){
+ audio();openPanel('pMp');
+ const db=mpDB();
+ if(!db){$('mpNeedAcct').hidden=false;$('mpForm').hidden=true;mpMsg(onGH?'Sign in to your account first. Multiplayer worlds are saved to your account.':'Multiplayer works in the GitHub version of the game.');return}
+ $('mpNeedAcct').hidden=true;$('mpForm').hidden=false;$('mpStatus').textContent='';
+ const mine=await db.ref(`mpUsers/${MP.uid}`).get()||{};
+ const list=$('mpList');list.innerHTML='';
+ const codes=Object.keys(mine);
+ $('mpListHead').hidden=!codes.length;
+ for(const c of codes){const b=document.createElement('button');b.textContent=`Resume world ${spell(c)}`;b.onclick=()=>mpEnter(c);list.appendChild(b)}
+}
+async function mpCreate(){
+ const db=mpDB();if(!db)return;
+ let code='';for(let i=0;i<6;i++)code+=MP_CHARS[Math.floor(Math.random()*MP_CHARS.length)];
+ if(await db.ref(`mp/${code}/meta`).get())return mpCreate();
+ await db.ref(`mp/${code}/meta`).set({host:MP.uid,created:Date.now(),world:'earth',seed:newSeed(),wins:{earth:0,alien:0,ice:0,fung:0},round:1,msg:''});
+ await db.ref(`mp/${code}/members/${MP.uid}`).set({name:MP.name});
+ await db.ref(`mpUsers/${MP.uid}/${code}`).set(true);
+ mpMsg(`World created. Your invite code is ${spell(code)}. Share it with up to 3 friends. The world plays once at least 2 players are here.`);
+ setTimeout(()=>mpEnter(code),2500);
+}
+async function mpJoin(){
+ const db=mpDB();if(!db)return;
+ const code=$('mpCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(code.length!==6){mpMsg('Invite codes are 6 letters and numbers.');return}
+ const meta=await db.ref(`mp/${code}/meta`).get();if(!meta){mpMsg(`No world has the code ${spell(code)}. Check the code and try again.`);return}
+ const mem=await db.ref(`mp/${code}/members`).get()||{};
+ if(!mem[MP.uid]&&Object.keys(mem).length>=4){mpMsg('That world already has 4 players.');return}
+ await db.ref(`mp/${code}/members/${MP.uid}`).set({name:MP.name});
+ await db.ref(`mpUsers/${MP.uid}/${code}`).set(true);
+ mpEnter(code);
+}
+/* enter a world: load my gear for it, the shared world, and start syncing */
+async function mpEnter(code){
+ const db=mpDB();if(!db)return;
+ if(!MP.on)save(true);
+ MP.subs.forEach(f=>f());MP.subs=[];MP.code=code;MP.on=true;MP.kills=new Set();MP.pos={};MP.online={};MP.members={};
+ const gear=await db.ref(mpPath(`gear/${MP.uid}`)).get();
+ const meta=await db.ref(mpPath('meta')).get();
+ let st=null;try{st=gear?JSON.parse(gear):null}catch(e){}
+ applyState(st||{seed:meta.seed});S.mp=code;
+ mpApplyMeta(meta,true);
+ const on=db.ref(mpPath(`online/${MP.uid}`));await on.set(true);on.removeOnExit();
+ MP.subs.push(db.ref(mpPath('meta')).on(m=>{if(m)mpApplyMeta(m,false)}));
+ MP.subs.push(db.ref(mpPath('members')).on(m=>{MP.members=m||{};mpCheck()}));
+ MP.subs.push(db.ref(mpPath('online')).on(o=>{MP.online=o||{};mpCheck()}));
+ MP.subs.push(db.ref(mpPath('pos')).on(p=>mpPositions(p||{})));
+ MP.subs.push(db.ref(mpPath('dug')).on(d=>mpMergeDug(d||{})));
+ MP.subs.push(db.ref(mpPath('kills')).on(k=>{for(const id in (k||{}))MP.kills.add(id);enemies=enemies.filter(e=>!MP.kills.has(e.id))}));
+ openShop(`Multiplayer world ${spell(code)}. ${T().planet}. Your own coins and gear are saved on this world.`);
+ mpCheck();
+}
+/* shared world settings changed: a new round means a rebuilt world (trip done, travel or refresh) */
+function mpApplyMeta(m,first){
+ const newRound=m.round!==MP.round;MP.meta=m;
+ S.wins=Object.assign({earth:0,alien:0,ice:0,fung:0},m.wins||{});
+ if(first||newRound){MP.round=m.round;S.world=m.world;S.seed=m.seed;S.mods={};sweptBelow.clear();climb.clear();enemies=[];spawnedTo=0;dmg.clear();S.deep=0;MP.dugSent='';
+  if(!first){toSurface();sfx.win();openShop(m.msg||`The world was rebuilt. ${T().planet}.`)}}
+ hud();
+}
+/* pause unless at least 2 players are here */
+function mpCheck(){
+ if(!MP.on)return;
+ const here=mpHere(),ok=here.length>=2,was=MP.ready;MP.ready=ok;
+ $('mpWaitText').textContent=`${here.length} of ${Math.max(2,mpMembers().length)} players here: ${here.map(mpName).join(', ')||'nobody'}. The game plays once at least 2 players are here. Invite code ${spell(MP.code)}.`;
+ if(!ok&&!paused){openPanel('pWait');say('Your partner left. The game is paused until at least 2 players are here.')}
+ else if(!ok&&!$('pWait').hidden){}
+ else if(ok&&!was&&!$('pWait').hidden){closePanels();say(`${here.map(mpName).join(' and ')} are here. Let's dig!`)}
+}
+/* partners: sound, radar, status */
+function mpPositions(p){
+ const now=performance.now();
+ for(const u in p){if(u===MP.uid)continue;const q=p[u],old=MP.pos[u];MP.pos[u]=q;
+  if(!q||q.r!==MP.round||q.w!==S.world)continue;
+  if(old&&(old.x!==q.x||old.y!==q.y)&&now>(MP.partnerSnd[u]||0)){MP.partnerSnd[u]=now+180;
+   const dx=q.x-S.x,dy=q.y-S.y,d=Math.abs(dx)+Math.abs(dy);if(d<=30){const v=Math.max(.05,.6/(1+d*.15)),pan=Math.max(-1,Math.min(1,dx/4));play(q.y!==old.y?'pick2':'step',{v,pan,rate:1.15})}}}
+}
+const mpPartners=()=>MP.on?Object.keys(MP.pos).filter(u=>u!==MP.uid&&MP.online[u]&&MP.pos[u]&&MP.pos[u].r===MP.round&&MP.pos[u].w===S.world).map(u=>({u,...MP.pos[u],name:mpName(u)})):[];
+/* sending my state */
+function mpSync(now){
+ if(!MP.on||!MP.db)return;
+ const k=`${S.x},${S.y},${S.hp}`;
+ if(k!==MP.lastPos&&now-MP.posT>150){MP.lastPos=k;MP.posT=now;MP.db.ref(mpPath(`pos/${MP.uid}`)).set({x:S.x,y:S.y,hp:S.hp,mhp:mhp(),w:S.world,r:MP.round,t:Date.now()})}
+ if(now-MP.dugT>2000){MP.dugT=now;const d=packDug();if(d!==MP.dugSent){MP.dugSent=d;MP.db.ref(mpPath(`dug/${MP.uid}`)).set({r:MP.round,d})}}
+ if(now-MP.gearT>8000)mpSaveGear();
+}
+function mpSaveGear(){if(!MP.on||!MP.db)return;MP.gearT=performance.now();const g=Object.assign({},S);delete g.mods;MP.db.ref(mpPath(`gear/${MP.uid}`)).set(JSON.stringify(g))}
+function mpMergeDug(d){for(const u in d){if(u===MP.uid||!d[u]||d[u].r!==MP.round)continue;const m=unpackDug(d[u].d);for(const k in m)if(!S.mods[k]){S.mods[k]='.';dmg.delete(k)}}}
+function mpKill(e){if(MP.on&&MP.db&&e.id){MP.kills.add(e.id);MP.db.ref(mpPath(`kills/${e.id}`)).set(true)}}
+/* reaching the core: the trip counts once 2 players have reached it this round */
+async function mpReachCore(){
+ const db=MP.db,r=MP.round;toSurface();
+ await db.ref(mpPath(`reached/${MP.uid}`)).set(r);
+ const re=await db.ref(mpPath('reached')).get()||{};const n=Object.values(re).filter(v=>v===r).length;
+ if(n>=2){const w=S.world,place=nameOf('K');
+  await db.ref(mpPath('meta')).transaction(m=>{if(!m||m.round!==r)return undefined;m.wins=m.wins||{};m.wins[w]=(m.wins[w]||0)+1;m.seed=newSeed();m.round=r+1;
+   m.msg=`Two players reached ${place}! Trip ${m.wins[w]} complete for everyone. The world has been rebuilt: enemies are tougher and ore is worth more.`;return m});
+ }else{sfx.win();save();openShop(`You reached ${nameOf('K')}! The trip counts once one more player reaches it. You're back at the surface.`)}
+}
+async function mpNewWorld(world,msg){const r=MP.round;await MP.db.ref(mpPath('meta')).transaction(m=>{if(!m||m.round!==r)return undefined;m.world=world;m.seed=newSeed();m.round=r+1;m.msg=msg;return m})}
+function mpLeave(){
+ if(!MP.on)return;mpSaveGear();MP.subs.forEach(f=>f());MP.subs=[];
+ try{MP.db.ref(mpPath(`online/${MP.uid}`)).set(null)}catch(e){}
+ MP.on=false;MP.code=null;MP.ready=false;
+ applyState(load());openPanel('pStart');setPlay();say('Left the multiplayer world. Back to your own game.');
+}
+$('mpBtn').addEventListener('click',mpOpen);
+$('mpCreate').addEventListener('click',mpCreate);
+$('mpJoin').addEventListener('click',mpJoin);
+$('mpBack').addEventListener('click',()=>{openPanel('pStart');setPlay()});
+$('mpAcct').addEventListener('click',()=>{acctUI();openPanel('pAcct')});
+$('mpWaitLeave').addEventListener('click',mpLeave);
+if(mpAvail())$('mpBtn').hidden=false;
+if(MPMOCK)window.__ev=c=>eval(c); /* test hook, only in the local test mode */
 
 function start(data){
  const got=[data,load()].filter(x=>x&&x.seed!=null).sort((a,b)=>(b.t||0)-(a.t||0))[0];
