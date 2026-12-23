@@ -974,9 +974,9 @@ function tierRows(kind,arr,label){
  return s;
 }
 const hard=t=>{const n=T().names;if(t>=({earth:4,alien:7,ice:11,fung:14})[S.world])return'everything';return t===1?`${n.d} and ${n.s}`:t===2?`up to ${n.h}`:t===3?`up to ${n.p}`:t===4?`up to ${n.m}`:t===5?`up to ${n.q}`:t===6?`up to ${n.j}`:t===8?`up to ${n.a}`:t===9?`up to ${n.b}`:t===10?`up to ${n.e}`:t===12?`up to ${n.k}`:t===13?`up to ${n.l}`:t===11?`up to ${n.f}`:`up to ${n.z}`};
-let refreshArm=false,sellOpen=false;
+let refreshArm=false,sellOpen=false,sellArm=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='sellPick')sellOpen=e.target.open},true);
-function openShop(note){refreshArm=false;renderShop(note);openPanel('pShop')}
+function openShop(note){refreshArm=false;sellArm=false;renderShop(note);openPanel('pShop')}
 function renderShop(note,focusId){
  const t=T(),m=lootMult();let cnt=0;for(const k in S.inv)cnt+=S.inv[k];
  const ore=Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>oreCount(k,S.inv[k])).join(', ')||'nothing yet';
@@ -985,8 +985,7 @@ function renderShop(note,focusId){
  <h2 tabindex="-1">Shop</h2>
  ${note?`<p class="note" id="shopNote"></p>`:''}
  <p>You have <b>${S.coins} coins</b>. Carrying: ${ore}.</p>
- <div class="row"><button id="b-go" class="pri">Start digging</button><button id="b-sell" ${cnt?'':'disabled'}>Sell all ore${cnt?` for ${oreValue()} coins`:''}</button></div>
- ${cnt?`<details id="sellPick" class="pickbox" ${sellOpen?'open':''}><summary>Choose which ore to sell</summary><fieldset><legend>Check each ore you want to sell</legend>${Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`<label class="chk"><input type="checkbox" id="sel-ore-${k.charCodeAt(0)}" value="${k}"> ${S.nameFirst?`${cap(nameOf(k))}: ${S.inv[k]}`:`${S.inv[k]} ${nameOf(k)}`}, worth ${S.inv[k]*Math.round(ORES[k].v*m)} coins${FAB_ORE.has(k)&&cryonOpen()?', used by the fabricator':''}</label>`).join('')}</fieldset><div class="row"><button id="b-sellsel">Sell checked ore</button></div></details>`:''}
+ <div class="row"><button id="b-go" class="pri">Start digging</button></div>
  ${mpTradeHTML()}
  <h3>${cap(t.tool)}s</h3><p>You have the ${t.tools[S.pick]}, mining speed ${PICKS[S.pick].p}.</p>
  <div class="list">${tierRows('pick',PICKS,i=>`${t.tools[i]}, mining speed ${PICKS[i].p}, breaks ${hard(PICKS[i].t)}`)}
@@ -1029,6 +1028,9 @@ function renderShop(note,focusId){
  <div class="row"><button id="b-craft-sbomb" ${Object.keys(SBOMB_RECIPE).every(k=>matHave(k)>=SBOMB_RECIPE[k])?'':'disabled'}>Craft a Spore Bomb</button></div>`:''}
  <h3>Refresh world</h3><p>Builds a brand new world on ${T().planet} with fresh ore and caves. All your tunnels are deleted. You keep your coins, ore, upgrades, weapons and items, and this does not count as a trip to the core.</p>
  ${refreshArm?`<p class="note">Are you sure? Every tunnel you have dug on ${T().planet} will be gone. This cannot be undone.</p><div class="row"><button id="b-refresh-yes" class="pri">Yes, refresh world</button><button id="b-refresh-no">Cancel</button></div>`:`<div class="row"><button id="b-refresh">Refresh world</button></div>`}
+ <h3>Sell ore</h3>
+ ${sellArm&&cnt?`<p class="note">Are you sure? You will sell all ${cnt} ore for ${oreValue()} coins.</p><div class="row"><button id="b-sell-yes" class="pri">Yes, sell all ore</button><button id="b-sell-no">Cancel</button></div>`:`<div class="row"><button id="b-sell" ${cnt?'':'disabled'}>Sell all ore${cnt?` for ${oreValue()} coins`:''}</button></div>`}
+ ${cnt?`<details id="sellPick" class="pickbox" ${sellOpen?'open':''}><summary>Choose which ore to sell</summary><fieldset><legend>Check each ore you want to sell</legend>${Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`<label class="chk"><input type="checkbox" id="sel-ore-${k.charCodeAt(0)}" value="${k}"> ${S.nameFirst?`${cap(nameOf(k))}: ${S.inv[k]}`:`${S.inv[k]} ${nameOf(k)}`}, worth ${S.inv[k]*Math.round(ORES[k].v*m)} coins${FAB_ORE.has(k)&&cryonOpen()?', used by the fabricator':''}</label>`).join('')}</fieldset><div class="row"><button id="b-sellsel">Sell checked ore</button></div></details>`:''}
  <div class="row"><button id="b-go2" class="pri">Start digging</button></div>`;
  if(note)$('shopNote').textContent=note;
  if(MP.on){mpTradeForm();mpTradeList()}
@@ -1038,17 +1040,19 @@ function renderShop(note,focusId){
 $('shopIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
  if(id.startsWith('tr-')){mpTradeClick(id);return}
+ if(id==='b-sell'){sellArm=true;renderShop(null,'b-sell-no');say(`Are you sure? You will sell all your ore for ${oreValue()} coins. Choose Yes, sell all ore, or Cancel.`);return}
+ if(id==='b-sell-no'){sellArm=false;renderShop('Ore kept.','b-sell');say('Ore kept.');return}
  if(id==='b-refresh'){refreshArm=true;renderShop(null,'b-refresh-no');say('Are you sure? Every tunnel you have dug will be gone. This cannot be undone. Choose Yes, refresh world, or Cancel.');return}
  if(id==='b-refresh-no'){refreshArm=false;renderShop('World kept as it is.','b-refresh');say('World kept as it is.');return}
  if(id==='b-refresh-yes'&&MP.on){refreshArm=false;mpNewWorld(S.world,'The world was refreshed for everyone. Fresh ore and caves are waiting below.');return}
  if(id==='b-refresh-yes'){refreshArm=false;S.seed=newSeed();S.mods={};sweptBelow.clear();climb.clear();enemies=[];spawnedTo=0;dmg.clear();S.deep=0;toSurface();sfx.win();save(true);const m='The world has been refreshed. Fresh ore and caves are waiting below.';renderShop(m,'b-go');say(m);hud();return}
- if(id==='b-go'||id==='b-go2'){refreshArm=false;closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
+ if(id==='b-go'||id==='b-go2'){refreshArm=false;sellArm=false;closePanels();say(`Surface, column ${S.x+1}, depth 0. Swipe down to dig.`);return}
  let msg='';
  if(id.startsWith('b-upg-')){openUpg(id.slice(6));return}
  if(id==='b-tracker-carry'){S.trackerStow=!S.trackerStow;msg=S.trackerStow?'Left the Titan Tracker at the shop.':'Carrying the Titan Tracker.'}
  else if(id==='b-lantern-carry'){S.lanternStow=!S.lanternStow;msg=S.lanternStow?'Left the Frost Lantern at the shop.':'Carrying the Frost Lantern.'}
  else if(id.startsWith('b-carry-')){const w=id.slice(8);S.stowed=S.stowed||[];const i=S.stowed.indexOf(w);if(i>=0){S.stowed.splice(i,1);msg=`Carrying the ${wName(w)}.`}else{S.stowed.push(w);msg=`Left the ${wName(w)} at the shop.`}S.tool=0;sfx.tool()}
- else if(id==='b-sell'){const v=oreValue();S.coins+=v;S.inv={};sfx.coin(60);msg=`Sold your ore for ${v} coins.`}
+ else if(id==='b-sell-yes'){sellArm=false;const v=oreValue();S.coins+=v;S.inv={};sfx.coin(60);msg=`Sold your ore for ${v} coins.`}
  else if(id==='b-sellsel'){const ks=[...document.querySelectorAll('#sellPick input:checked')].map(c=>c.value).filter(k=>S.inv[k]);
   if(!ks.length){say('Nothing checked. Check the ore you want to sell first.');return}
   const lm=lootMult();let v=0;for(const k of ks){v+=S.inv[k]*Math.round(ORES[k].v*lm);delete S.inv[k]}S.coins+=v;sfx.coin(60);
