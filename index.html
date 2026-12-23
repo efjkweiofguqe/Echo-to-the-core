@@ -987,6 +987,7 @@ function renderShop(note,focusId){
  <p>You have <b>${S.coins} coins</b>. Carrying: ${ore}.</p>
  <div class="row"><button id="b-go" class="pri">Start digging</button><button id="b-sell" ${cnt?'':'disabled'}>Sell all ore${cnt?` for ${oreValue()} coins`:''}</button></div>
  ${cnt?`<details id="sellPick" class="pickbox" ${sellOpen?'open':''}><summary>Choose which ore to sell</summary><fieldset><legend>Check each ore you want to sell</legend>${Object.keys(S.inv).filter(k=>S.inv[k]).map(k=>`<label class="chk"><input type="checkbox" id="sel-ore-${k.charCodeAt(0)}" value="${k}"> ${S.nameFirst?`${cap(nameOf(k))}: ${S.inv[k]}`:`${S.inv[k]} ${nameOf(k)}`}, worth ${S.inv[k]*Math.round(ORES[k].v*m)} coins${FAB_ORE.has(k)&&cryonOpen()?', used by the fabricator':''}</label>`).join('')}</fieldset><div class="row"><button id="b-sellsel">Sell checked ore</button></div></details>`:''}
+ ${mpTradeHTML()}
  <h3>${cap(t.tool)}s</h3><p>You have the ${t.tools[S.pick]}, mining speed ${PICKS[S.pick].p}.</p>
  <div class="list">${tierRows('pick',PICKS,i=>`${t.tools[i]}, mining speed ${PICKS[i].p}, breaks ${hard(PICKS[i].t)}`)}
  ${S.pick>=SLUDGE_PICK?`<button id="b-updig" ${!S.upDig&&S.coins>=UPDIG_COST?'':'disabled'}><b>${t.tools[SLUDGE_PICK]} upgrade: dig up 3 wide and 3 blocks up</b>. ${S.upDig?'Owned':`${UPDIG_COST} coins${S.coins<UPDIG_COST?`, need ${UPDIG_COST-S.coins} more`:''}`}.</button>`:''}</div>
@@ -1030,11 +1031,13 @@ function renderShop(note,focusId){
  ${refreshArm?`<p class="note">Are you sure? Every tunnel you have dug on ${T().planet} will be gone. This cannot be undone.</p><div class="row"><button id="b-refresh-yes" class="pri">Yes, refresh world</button><button id="b-refresh-no">Cancel</button></div>`:`<div class="row"><button id="b-refresh">Refresh world</button></div>`}
  <div class="row"><button id="b-go2" class="pri">Start digging</button></div>`;
  if(note)$('shopNote').textContent=note;
+ if(MP.on){mpTradeForm();mpTradeList()}
  const f=focusId&&$(focusId);
  if(f&&!f.disabled)f.focus();else if(focusId)$('shopIn').querySelector('h2').focus();
 }
 $('shopIn').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;audio();const id=b.id;
+ if(id.startsWith('tr-')){mpTradeClick(id);return}
  if(id==='b-refresh'){refreshArm=true;renderShop(null,'b-refresh-no');say('Are you sure? Every tunnel you have dug will be gone. This cannot be undone. Choose Yes, refresh world, or Cancel.');return}
  if(id==='b-refresh-no'){refreshArm=false;renderShop('World kept as it is.','b-refresh');say('World kept as it is.');return}
  if(id==='b-refresh-yes'&&MP.on){refreshArm=false;mpNewWorld(S.world,'The world was refreshed for everyone. Fresh ore and caves are waiting below.');return}
@@ -1425,6 +1428,7 @@ async function mpEnter(code){
  MP.subs.push(db.ref(mpPath('online')).on(o=>{MP.online=o||{};mpCheck()}));
  MP.subs.push(db.ref(mpPath('pos')).on(p=>mpPositions(p||{})));
  MP.subs.push(db.ref(mpPath('dug')).on(d=>mpMergeDug(d||{})));
+ MP.subs.push(db.ref(mpPath('trades')).on(t=>mpTrades(t)));
  MP.subs.push(db.ref(mpPath('kills')).on(k=>{for(const id in (k||{}))MP.kills.add(id);enemies=enemies.filter(e=>!MP.kills.has(e.id))}));
  openShop(`Multiplayer world ${spell(code)}. ${T().planet}. Your own coins and gear are saved on this world.`);
  mpCheck();
@@ -1459,7 +1463,7 @@ const mpPartners=()=>MP.on?Object.keys(MP.pos).filter(u=>u!==MP.uid&&MP.online[u
 function mpSync(now){
  if(!MP.on||!MP.db)return;
  const k=`${S.x},${S.y},${S.hp}`;
- if(k!==MP.lastPos&&now-MP.posT>150){MP.lastPos=k;MP.posT=now;MP.db.ref(mpPath(`pos/${MP.uid}`)).set({x:S.x,y:S.y,hp:S.hp,mhp:mhp(),w:S.world,r:MP.round,t:Date.now()})}
+ if(k!==MP.lastPos&&now-MP.posT>150){MP.lastPos=k;MP.posT=now;mpPushPos()}
  if(now-MP.dugT>2000){MP.dugT=now;const d=packDug();if(d!==MP.dugSent){MP.dugSent=d;MP.db.ref(mpPath(`dug/${MP.uid}`)).set({r:MP.round,d})}}
  if(now-MP.gearT>8000)mpSaveGear();
 }
@@ -1491,6 +1495,72 @@ $('mpAcct').addEventListener('click',()=>{acctUI();openPanel('pAcct')});
 $('mpWaitLeave').addEventListener('click',mpLeave);
 if(mpAvail())$('mpBtn').hidden=false;
 if(MPMOCK)window.__ev=c=>eval(c); /* test hook, only in the local test mode */
+
+/* ===== Multiplayer trading: works while 2 or more players are in the shop ===== */
+MP.trades={};
+const TR_ALL=()=>[...Object.keys(ORES),...MATS];
+function trName(k){const m={R:'rad sludge',lava:'lava',plasma:'plasma',crack:'frozen cracks',sack:'spore sacks'};if(m[k])return m[k];for(const w in THEMES){const n=THEMES[w].names&&THEMES[w].names[k];if(n)return n}return matName(k).replace(/, from .*/,'')}
+const trPlanet=k=>{if(MATS.includes(k))return'';const mn=matName(k);if(mn.includes(', from '))return mn.replace(/.*, from /,' from ');for(const w in THEMES)if(THEMES[w].names&&THEMES[w].names[k])return ' from '+THEMES[w].planet;return''};
+function trAdd(k,n){if(MATS.includes(k)){S.mats=S.mats||{};S.mats[k]=(S.mats[k]||0)+n}else S.inv[k]=(S.inv[k]||0)+n}
+const trDesc=o=>Object.keys(o||{}).map(k=>`${o[k]} ${trName(k)}`).join(', ')||'nothing';
+const mpInShop=()=>!$('pShop').hidden;
+function mpPushPos(){if(!MP.on||!MP.db||!S)return;MP.lastShop=mpInShop();MP.db.ref(mpPath(`pos/${MP.uid}`)).set({x:S.x,y:S.y,hp:S.hp,mhp:mhp(),w:S.world,r:MP.round,t:Date.now(),shop:MP.lastShop})}
+const shopPartners=()=>MP.on?Object.keys(MP.pos).filter(u=>u!==MP.uid&&MP.online[u]&&MP.pos[u]&&MP.pos[u].shop):[];
+setInterval(()=>{if(!MP.on)return;if(mpInShop()!==MP.lastShop)mpPushPos();const key=shopPartners().join(',');if(key!==MP.trKey){MP.trKey=key;if(mpInShop())mpTradeForm()}},700);
+function mpTradeHTML(){return MP.on?`<h3>Trade with players</h3><div id="trForm"></div><div id="trList" aria-live="polite"></div>`:''}
+function mpTradeForm(){
+ const box=$('trForm');if(!box)return;const ps=shopPartners();
+ if(!ps.length){box.innerHTML='<p>When another player is in the shop at the same time, you can trade materials with them here.</p>';return}
+ const have=TR_ALL().filter(k=>matHave(k)>0);
+ box.innerHTML=`${ps.length>1?`<label for="trTo">Trade with</label><select id="trTo">${ps.map(u=>`<option value="${u}">${esc(mpName(u))}</option>`).join('')}</select>`:`<p>${esc(mpName(ps[0]))} is in the shop. You can trade with them.</p><input type="hidden" id="trTo" value="${ps[0]}">`}
+ <label for="trGive">You give</label><select id="trGive"><option value="">Nothing</option>${have.map(k=>`<option value="${k}">${trName(k)}${trPlanet(k)}, you have ${matHave(k)}</option>`).join('')}</select>
+ <label for="trGiveN">How many you give</label><input id="trGiveN" type="number" inputmode="numeric" min="1" value="1">
+ <label for="trGet">You get</label><select id="trGet"><option value="">Nothing, it's a gift</option>${TR_ALL().map(k=>`<option value="${k}">${trName(k)}${trPlanet(k)}</option>`).join('')}</select>
+ <label for="trGetN">How many you get</label><input id="trGetN" type="number" inputmode="numeric" min="1" value="1">
+ <div class="row"><button id="tr-send" class="pri">Send trade offer</button></div>`;
+}
+function mpTradeList(){
+ const box=$('trList');if(!box)return;const rows=[];
+ for(const id in MP.trades){const t=MP.trades[id];if(!t||t.st!=='open')continue;
+  if(t.to===MP.uid)rows.push(`<p>${esc(mpName(t.from))} offers ${trDesc(t.give)}, and wants ${trDesc(t.want)} from you.</p><div class="row"><button id="tr-acc-${id}" class="pri" ${Object.keys(t.want||{}).every(k=>matHave(k)>=t.want[k])?'':'disabled'}>Accept trade</button><button id="tr-no-${id}">Decline</button></div>`);
+  if(t.from===MP.uid)rows.push(`<p>Your offer to ${esc(mpName(t.to))}: you give ${trDesc(t.give)}, you get ${trDesc(t.want)}. Waiting for them to answer.</p><div class="row"><button id="tr-cancel-${id}">Cancel offer</button></div>`)}
+ box.innerHTML=rows.join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
+function mpTrades(all){
+ const prev=MP.trades;MP.trades=all||{};S.trDone=S.trDone||[];let changed=false;
+ for(const id in MP.trades){const t=MP.trades[id];if(!t)continue;
+  if(t.to===MP.uid&&t.st==='open'&&!(prev[id]&&prev[id].st==='open')){play('coin',{v:.5});say(`Trade offer from ${mpName(t.from)}: they give ${trDesc(t.give)}, and want ${trDesc(t.want)}. It's in the shop.`)}
+  if(t.from===MP.uid&&t.st!=='open'&&!S.trDone.includes(id)){S.trDone.push(id);if(S.trDone.length>50)S.trDone.shift();
+   if(t.st==='done'){for(const k in t.want||{})trAdd(k,t.want[k]);say(`${mpName(t.to)} accepted your trade. You got ${trDesc(t.want)}.`)}
+   else{for(const k in t.give||{})trAdd(k,t.give[k]);say(t.st==='no'?`${mpName(t.to)} declined your trade. You got your ${trDesc(t.give)} back.`:`Offer canceled. You got your ${trDesc(t.give)} back.`)}
+   changed=true;mpSaveGear();MP.db.ref(mpPath(`trades/${id}`)).set(null)}}
+ if(changed&&mpInShop())renderShop(null,document.activeElement&&document.activeElement.id);else mpTradeList();
+}
+async function mpTradeClick(id){
+ const db=MP.db;if(!db)return;
+ if(id==='tr-send'){
+  const to=$('trTo')&&$('trTo').value,g=$('trGive').value,w=$('trGet').value,gn=Math.floor(+$('trGiveN').value||0),wn=Math.floor(+$('trGetN').value||0);
+  if(!to||!shopPartners().includes(to)){say('Your partner has left the shop.');return}
+  if(!g&&!w){say('Choose something to give or something to get.');return}
+  if(g&&(gn<1||matHave(g)<gn)){say(`You only have ${matHave(g)} ${trName(g)}.`);return}
+  if(w&&wn<1){say('Enter how many you want to get.');return}
+  const give=g?{[g]:gn}:{},want=w?{[w]:wn}:{};
+  for(const k in give)trAdd(k,-give[k]);mpSaveGear();
+  const tid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  await db.ref(mpPath(`trades/${tid}`)).set({from:MP.uid,to,give,want,st:'open',t:Date.now()});
+  renderShop(`Trade offer sent to ${mpName(to)}. Your ${trDesc(give)} is held until they answer.`,'tr-cancel-'+tid);say(`Offer sent to ${mpName(to)}: you give ${trDesc(give)}, you get ${trDesc(want)}.`);return}
+ const m=/^tr-(acc|no|cancel)-(.+)$/.exec(id);if(!m)return;const tid=m[2],t=MP.trades[tid];if(!t)return;
+ if(m[1]==='acc'){
+  if(!Object.keys(t.want||{}).every(k=>matHave(k)>=t.want[k])){say(`You don't have ${trDesc(t.want)}.`);return}
+  const r=await db.ref(mpPath(`trades/${tid}/st`)).transaction(s=>s==='open'?'done':undefined);
+  if(!r.committed){say('That offer is no longer open.');return}
+  for(const k in t.want||{})trAdd(k,-t.want[k]);for(const k in t.give||{})trAdd(k,t.give[k]);mpSaveGear();sfx.win();
+  renderShop(`Trade done! You got ${trDesc(t.give)} and gave ${trDesc(t.want)}.`);return}
+ const r=await db.ref(mpPath(`trades/${tid}/st`)).transaction(s=>s==='open'?(m[1]==='no'?'no':'cancel'):undefined);
+ if(!r.committed){say('That offer is no longer open.');return}
+ if(m[1]==='no')say('Trade declined.');
+}
 
 function start(data){
  const got=[data,load()].filter(x=>x&&x.seed!=null).sort((a,b)=>(b.t||0)-(a.t||0))[0];
