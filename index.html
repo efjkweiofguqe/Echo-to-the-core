@@ -231,7 +231,7 @@ const HEALTH=[{h:100,c:0},{h:130,c:250},{h:160,c:500},{h:190,c:750},{h:220,c:100
 const mhp=()=>(HEALTH[S.health||0]||HEALTH[0]).h;
 const WEAP={pistol:{n:['Pistol','Ion Pistol'],d:4,g:5,cd:450},shotgun:{n:['Shotgun','Scatter Blaster'],d:10,g:2,cd:900},rifle:{n:['Hunting Rifle','Rail Rifle'],d:7,g:8,cd:700},flamer:{n:['Flamethrower','Plasma Torch'],d:4,g:3,cd:220},cannon:{n:['Plasma Cannon','Void Cannon'],d:18,g:6,cd:1100},
  /* alien weapons: rare finds in Vorr's caches; each starts where its Earth cousin ends fully upgraded */
- laser:{n:['Impulse Laser Rifle','Impulse Laser Rifle'],d:21,g:9,cd:350,alien:1},gamma:{n:['Gamma Spreader','Gamma Spreader'],d:22.5,g:4,cd:700,alien:1},nova:{n:['Nova Cannon','Nova Cannon'],d:40.5,g:8,cd:900,alien:1},
+ laser:{n:['Impulse Laser Rifle','Impulse Laser Rifle'],d:21,g:9,cd:350,alien:1},gamma:{n:['Gamma Spreader','Gamma Spreader'],d:22.5,g:4,cd:700,alien:1},nova:{n:['Nova Cannon','Nova Cannon'],d:40.5,g:8,cd:900,alien:1},lance:{n:['Titan Lance','Titan Lance'],d:8,g:9,cd:125,craft:1},
  /* crafted melee blade: hits only the creature right next to you */
  sword:{n:['Plasma Sword','Plasma Sword'],d:80,g:1,cd:600,craft:1}};
 const ALIEN_W=['laser','gamma','nova'];
@@ -243,10 +243,10 @@ const uLvl=(k,id)=>Math.min(k==='r'?rMaxOf(id):UMAX,((S.up&&S.up[k])||{})[id]||(
 const uMax=(k,id)=>k==='r'?rMaxOf(id):UMAX;
 const rangeAt=(id,l)=>{const b=WEAP[id].g,n=rMaxOf(id);return l>=n?rMaxRange(id):Math.round(b*Math.pow(rMaxRange(id)/b,l/n))};
 const rangeOf=id=>rangeAt(id,uLvl('r',id));
-const dmgMax=id=>({rifle:2,laser:27/14,gamma:32/15,nova:55/27})[id]||1.5;
+const dmgMax=id=>({lance:2,rifle:2,laser:27/14,gamma:32/15,nova:55/27})[id]||1.5;
 const dmgAt=(id,l)=>WEAP[id].d*Math.pow(dmgMax(id),l/UMAX)*(1+.2*trips());
 const dmgOf=id=>dmgAt(id,uLvl('d',id));
-const cdMin=id=>({rifle:.5,cannon:.6,laser:.5,gamma:450/700,nova:500/900})[id]||.7;
+const cdMin=id=>({lance:8/15,rifle:.5,cannon:.6,laser:.5,gamma:450/700,nova:500/900})[id]||.7;
 const cdAt=(id,l)=>WEAP[id].cd*Math.pow(cdMin(id),l/UMAX);
 const cdOf=id=>cdAt(id,uLvl('f',id));
 const UPG=[{k:'r',n:'Range',v:(id,l)=>`${rangeAt(id,l)} blocks`},{k:'d',n:'Damage',v:(id,l)=>`${Math.round(dmgAt(id,l)*10)/10} damage`},{k:'f',n:'Firing rate booster',v:(id,l)=>`one shot every ${(cdAt(id,l)/1000).toFixed(2)} seconds`}];
@@ -274,9 +274,10 @@ const TRACKER_RECIPE={Z:40,1:15,A:30,N:10,F:40},TRACKER_RANGE=25;
 const trackerOn=()=>S.tracker&&!S.trackerStow&&S.trackerOn!==false;
 /* Spore Bomb: one use; every creature within 5 blocks of you (a 10 by 10 area) mines ore for you for a minute */
 const SBOMB_RECIPE={A:4,sack:2},CHARM_MS=60000;
+const LANCE_RECIPE={fang:1,plasma:100,V:90,2:30,O:20,3:5},LANCE_STAB=12.5,LANCE_STAB_CD=6.4;
 const SWORD_RECIPE={plasma:200,D:70,A:50,N:25,C:20};
 const lanternOn=()=>S.lantern&&!S.lanternStow&&S.lanternOn!==false;
-const FAB_ORE=new Set([...Object.keys(TRACKER_RECIPE),...Object.keys(BOOTS_RECIPE),...Object.keys(SWORD_RECIPE),...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
+const FAB_ORE=new Set([...Object.keys(TRACKER_RECIPE),...Object.keys(BOOTS_RECIPE),...Object.keys(SWORD_RECIPE),...Object.keys(LANCE_RECIPE),...Object.keys(LANTERN_RECIPE),...Object.keys(RECIPE),...Object.keys(PICK_RECIPE),...Object.keys(ARMOR_RECIPE)].filter(k=>k!=='R'));
 const SLUDGE_PICK=PICKS.findIndex(p=>p.sludge);
 const canSludge=()=>S.pick>=SLUDGE_PICK;
 /* mined hazard blocks are kept as materials, by planet: lava, plasma, frozen cracks and rad sludge */
@@ -284,9 +285,9 @@ const hazMat=t=>t==='R'?'R':({earth:'lava',alien:'plasma',ice:'crack'})[S.world]
 function takeHaz(t){const k=hazMat(t);S.mats[k]=(S.mats[k]||0)+1;return k}
 /* inventory counting: read '40 copper' or 'copper 40' */
 const oreCount=(k,n,capit)=>S.nameFirst?`${capit?cap(nameOf(k)):nameOf(k)} ${n}`:`${n} ${nameOf(k)}`;
-const MATS=['R','lava','plasma','crack','sack'];
+const MATS=['R','lava','plasma','crack','sack','fang'];
 const matHave=k=>MATS.includes(k)?(S.mats&&S.mats[k])||0:S.inv[k]||0;
-const matName=k=>({R:'rad sludge, from Vorr',u:'copper, from Earth',g:'gold, from Earth',D:'diamonds, from Earth',E:'emeralds, from Earth',F:'wolframite, from Vorr',N:'nebulite, from Vorr',plasma:'plasma, from Vorr',sack:'spore sacks, from the Colossal Titan',Z:'sporite, from Fungara',1:'mycelium crystal, from Fungara',A:'glacite, from Cryon',C:'frost crystal, from Cryon',O:'aurorium, from Cryon',v:'silver, from Earth'})[k]||k;
+const matName=k=>({fang:'Titan Fangs, from the Colossal Titan',V:'void diamonds, from Vorr',2:'lumenite, from Fungara',3:'abyssal hearts, from Fungara',R:'rad sludge, from Vorr',u:'copper, from Earth',g:'gold, from Earth',D:'diamonds, from Earth',E:'emeralds, from Earth',F:'wolframite, from Vorr',N:'nebulite, from Vorr',plasma:'plasma, from Vorr',sack:'spore sacks, from the Colossal Titan',Z:'sporite, from Fungara',1:'mycelium crystal, from Fungara',A:'glacite, from Cryon',C:'frost crystal, from Cryon',O:'aurorium, from Cryon',v:'silver, from Earth'})[k]||k;
 const cryonOpen=()=>(S.wins.alien||0)>=7||S.world==='ice';
 const itemCount=k=>k==='pack'?S.packs:(S[k]||0);
 const itemName=k=>(ITEMS.find(i=>i.k===k)||ITEMS[0]).n;
@@ -422,6 +423,7 @@ const sfx={
  gun(id,pan){
   if(id==='sword'){if(play('laser',{pan,v:.9,rate:.45})){play('zap',{pan,v:.7,rate:1.3,at:.03});return}nz(.25,{f:1800,to:200,v:.5,pan});return}
   if(id==='nova'){if(play('cannon',{pan,v:.9,rate:.8})){play('zap',{pan,v:.6,rate:.7,at:.05});return}tone(400,.5,{type:'sawtooth',to:40,v:.2,pan});return}
+  if(id==='lance'){if(play('laser',{pan,v:.55,rate:2.4}))return;tone(2600,.06,{type:'square',to:1400,v:.1,pan});return}
   if(id==='laser'){if(play('laser',{pan,v:.75,rate:1.9}))return;tone(2200,.12,{type:'square',to:900,v:.12,pan});return}
   if(id==='gamma'){if(play('laser',{pan,v:.8,rate:.6})){play('zap',{pan,v:.5,rate:.8});return}nz(.3,{f:2500,to:300,v:.5,pan});return}
   if(offEarth()){if(id==='cannon'?play('cannon',{pan,v:.8,rate:1.15}):play('laser',{pan,v:.7,rate:{pistol:1.2,shotgun:.75,rifle:1.45,flamer:1.7}[id]}))return;
@@ -588,7 +590,10 @@ function settle(climbing){
 }
 function fire(id,dx,dy,pre=''){
  const w=WEAP[id],now=performance.now();if(now<cdUntil)return;
- cdUntil=now+cdOf(id);sfx.gun(id,dx*.6);
+ /* keep an even firing rate while a button is held */
+ const base=now-cdUntil<50?cdUntil:now;
+ if(id==='lance'){const e1=enemyAt(S.x+dx,S.y+dy);if(e1){cdUntil=base+cdOf(id)*LANCE_STAB_CD;sfx.gun('sword',dx*.6);hitEnemy(e1,dmgOf(id)*LANCE_STAB,pre+'Stab! ');return}}
+ cdUntil=base+cdOf(id);sfx.gun(id,dx*.6);
  let x=S.x,y=S.y;
  for(let i=1;i<=rangeOf(id);i++){x+=dx;y+=dy;const e=enemyAt(x,y);if(e){hitEnemy(e,dmgOf(id),pre);return}if(x<0||x>=W||y>core())break}
  say(pre+'Missed.');
@@ -658,10 +663,16 @@ function bossSites(){
 const titanSite=()=>bossSites().site,colossalSite=()=>bossSites().col;
 const titanDead=()=>S.tkSeed===S.seed,colossalDead=()=>S.ckSeed===S.seed;
 function titanLoot(e){const big=e.k==='C',nm=big?'Colossal Titan':'Cave Titan',m=big?2:1;
+ S.titanKills=(S.titanKills||0)+1;setTimeout(checkAch,4200);
+ if(big&&Math.random()<FANG_CHANCE){S.mats=S.mats||{};S.mats.fang=(S.mats.fang||0)+1;setTimeout(()=>{sfx.chime();say('Rare drop! The Colossal Titan left behind a Titan Fang! Craft the Titan Lance with it at the Fungara fabricator.')},4800)}
  if(big){S.ckSeed=S.seed;S.mats=S.mats||{};S.mats.sack=(S.mats.sack||0)+2;setTimeout(()=>say('It also dropped 2 spore sacks!'),2600)}else S.tkSeed=S.seed;sfx.win();
  if(Math.random()<.5){setTimeout(()=>{say(`The ${nm} dropped ${(1000*m).toLocaleString()} coins!`);save(true)},700);return 1000*m}
  const k=TITAN_ORES[Math.floor(Math.random()*TITAN_ORES.length)];S.inv[k]=(S.inv[k]||0)+40*m;
  setTimeout(()=>{say(`The ${nm} dropped ${40*m} ${nameOf(k)}!`);save(true)},700);return 0}
+const FANG_CHANCE=.15;
+const ACH=[{k:'titanHunter',n:'Titan Hunter',d:'Hunt down and kill 20 titans. Cave Titans and Colossal Titans both count.',goal:20,have:()=>S.titanKills||0}];
+function checkAch(){S.ach=S.ach||{};for(const a of ACH)if(!S.ach[a.k]&&a.have()>=a.goal){S.ach[a.k]=Date.now();sfx.win();say(`Achievement unlocked: ${a.n}!`);save(true)}}
+const achHTML=()=>`<h3>Achievements</h3>${ACH.map(a=>`<p>${a.n}: ${a.d} ${(S.ach||{})[a.k]?'Unlocked!':`${Math.min(a.have(),a.goal)} of ${a.goal} so far.`}</p>`).join('')}`;
 function blastBlocks(x0,x1,y0,y1,all){
  let n=0,hz=0;const got={};let extra='';
  for(let y=Math.max(1,y0);y<=y1&&y<core();y++)for(let x=Math.max(0,x0);x<=Math.min(W-1,x1);x++){
@@ -681,14 +692,14 @@ function useTNT(n){
  /* centred on you side to side; from one row above you downward; the world edges, the surface and the core act like walls: the blast keeps its full size and slides back inside */
  const half=(n-1)/2,x0=Math.max(0,Math.min(W-n,S.x-half)),x1=x0+n-1,y0=Math.max(1,Math.min(core()-n,S.y-1)),y1=y0+n-1;
  let m=`${nm}! ${blastBlocks(x0,x1,y0,y1,true)}`,k=0,c=0;
- for(const e of enemies.slice())if(e.x>=x0&&e.x<=x1&&e.y>=y0&&e.y<=y1){e.hp-=40*(1+.2*trips());if(e.hp<=0){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}}
+ for(const e of enemies.slice())if(e.k!=='T'&&e.k!=='C'&&e.x>=x0&&e.x<=x1&&e.y>=y0&&e.y<=y1){e.hp-=40*(1+.2*trips());if(e.hp<=0){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}}
  if(k){S.coins+=c;m+=` ${k} creature${k>1?'s':''} defeated, plus ${c} coins.`}
  m+=` ${S[key]} ${nm} left.`;afterBlast(m);
 }
 function useAbio(){
  S.abio--;play('radar',{v:1,rate:.5});tone(1200,1.2,{type:'sawtooth',to:60,v:.25});
  let k=0,c=0;
- for(const e of enemies.slice())if(e.y>=S.y-6&&e.y<=S.y+12){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
+ for(const e of enemies.slice())if(e.k!=='T'&&e.k!=='C'&&e.y>=S.y-6&&e.y<=S.y+12){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
  S.coins+=c;hud();save(false);
  say(`Anti-Biomatter Blast! ${k?`${k} creature${k>1?'s':''} wiped out, plus ${c} coins.`:'No creatures were in range.'} ${S.abio} left.`);
 }
@@ -737,14 +748,14 @@ function charmTick(now){
 function useNcore(){
  S.ncore--;boom(true);setTimeout(()=>boom(true),250);tone(50,2.2,{type:'sawtooth',to:20,v:.35});
  let k=0,c=0;
- for(const e of enemies.slice())if(e.y>S.y&&e.y<=S.y+50){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
+ for(const e of enemies.slice())if(e.k!=='T'&&e.k!=='C'&&e.y>S.y&&e.y<=S.y+50){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
  S.coins+=c;
  afterBlast(`Nuclear Core! ${blastBlocks(0,W-1,S.y+1,S.y+50,true)}${k?` ${k} creature${k>1?'s':''} destroyed, plus ${c} coins.`:''} ${S.ncore} left.`);
 }
 function useAmat(){
  S.amat--;boom(true);tone(80,1.5,{type:'sawtooth',to:30,v:.3});
  let k=0,c=0;
- for(const e of enemies.slice())if(e.y>S.y&&e.y<=S.y+12){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
+ for(const e of enemies.slice())if(e.k!=='T'&&e.k!=='C'&&e.y>S.y&&e.y<=S.y+12){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
  S.coins+=c;
  afterBlast(`Antimatter Blast! ${blastBlocks(0,W-1,S.y+1,S.y+12,true)}${k?` ${k} creature${k>1?'s':''} destroyed, plus ${c} coins.`:''} ${S.amat} left.`);
 }
@@ -1025,7 +1036,9 @@ function renderShop(note,focusId){
  <p>Titan Tracker: while you carry it and it's switched on, it hums when you're within ${TRACKER_RANGE} blocks of the cave where a Cave Titan or Colossal Titan sleeps, faster and louder as you get closer, and from the side it's on. Switch it on and off in the pause menu. ${S.tracker?'You own it.':`It needs: ${Object.keys(TRACKER_RECIPE).map(k=>`${matHave(k)} of ${TRACKER_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
  <div class="row"><button id="b-craft-tracker" ${!S.tracker&&Object.keys(TRACKER_RECIPE).every(k=>matHave(k)>=TRACKER_RECIPE[k])?'':'disabled'}>Craft the Titan Tracker</button></div>
  <p>Spore Bomb: one use. Every creature within a 10 by 10 area around you stops fighting and mines ore for you for 1 minute, going after the nearest ore wherever it is. Spore sacks only come from the Colossal Titan. You have ${S.sbomb||0}. It needs: ${Object.keys(SBOMB_RECIPE).map(k=>`${matHave(k)} of ${SBOMB_RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
- <div class="row"><button id="b-craft-sbomb" ${Object.keys(SBOMB_RECIPE).every(k=>matHave(k)>=SBOMB_RECIPE[k])?'':'disabled'}>Craft a Spore Bomb</button></div>`:''}
+ <div class="row"><button id="b-craft-sbomb" ${Object.keys(SBOMB_RECIPE).every(k=>matHave(k)>=SBOMB_RECIPE[k])?'':'disabled'}>Craft a Spore Bomb</button></div>
+ <p>Titan Lance: a spear made from a Titan Fang. A creature right next to you gets stabbed for ${Math.round(dmgOf('lance')*LANCE_STAB)} damage. Anything further away gets a rapid laser from the tip, ${Math.round(dmgOf('lance')*10)/10} damage a shot, about ${Math.round(1000/cdOf('lance'))} shots a second, reaching ${rangeOf('lance')} blocks. Hold a direction to keep firing. Upgrade it like any weapon. Titan Fangs have a 15% chance to drop from the Colossal Titan. ${S.weapons.includes('lance')?'You own it.':`It needs: ${Object.keys(LANCE_RECIPE).map(k=>`${matHave(k)} of ${LANCE_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
+ <div class="row"><button id="b-craft-lance" ${!S.weapons.includes('lance')&&Object.keys(LANCE_RECIPE).every(k=>matHave(k)>=LANCE_RECIPE[k])?'':'disabled'}>Craft the Titan Lance</button></div>`:''}
  <h3>Refresh world</h3><p>Builds a brand new world on ${T().planet} with fresh ore and caves. All your tunnels are deleted. You keep your coins, ore, upgrades, weapons and items, and this does not count as a trip to the core.</p>
  ${refreshArm?`<p class="note">Are you sure? Every tunnel you have dug on ${T().planet} will be gone. This cannot be undone.</p><div class="row"><button id="b-refresh-yes" class="pri">Yes, refresh world</button><button id="b-refresh-no">Cancel</button></div>`:`<div class="row"><button id="b-refresh">Refresh world</button></div>`}
  <h3>Sell ore</h3>
@@ -1059,6 +1072,7 @@ $('shopIn').addEventListener('click',e=>{
   msg=`Sold ${ks.map(k=>nameOf(k)).join(', ')} for ${v} coins.`}
  else if(id==='b-craft-pick'){if(S.pick!==SLUDGE_PICK-1||!Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k]))return;for(const k in PICK_RECIPE)S.inv[k]-=PICK_RECIPE[k];S.pick=SLUDGE_PICK;sfx.win();msg=`Crafted the ${T().tools[S.pick]}! It breaks everything and can mine lava, plasma, rad sludge and frozen cracks.`}
  else if(id==='b-updig'){if(S.upDig||S.coins<UPDIG_COST||S.pick<SLUDGE_PICK)return;S.coins-=UPDIG_COST;S.upDig=true;sfx.buy();msg=`Upgraded! Digging up now clears 3 wide and 3 blocks up.`}
+ else if(id==='b-craft-lance'){if(S.weapons.includes('lance')||!Object.keys(LANCE_RECIPE).every(k=>matHave(k)>=LANCE_RECIPE[k]))return;for(const k in LANCE_RECIPE){if(MATS.includes(k))S.mats[k]-=LANCE_RECIPE[k];else S.inv[k]-=LANCE_RECIPE[k]}S.weapons.push('lance');sfx.win();msg='Crafted the Titan Lance! Switch tool to hold it. Stab what is next to you, laser what is further away.'}
  else if(id==='b-craft-sbomb'){if(!Object.keys(SBOMB_RECIPE).every(k=>matHave(k)>=SBOMB_RECIPE[k]))return;for(const k in SBOMB_RECIPE){if(MATS.includes(k))S.mats[k]-=SBOMB_RECIPE[k];else S.inv[k]-=SBOMB_RECIPE[k]}S.sbomb=(S.sbomb||0)+1;sfx.win();msg=`Crafted a Spore Bomb! You have ${S.sbomb}. Pick it with Switch usable.`}
  else if(id==='b-craft-tracker'){if(S.tracker||!Object.keys(TRACKER_RECIPE).every(k=>matHave(k)>=TRACKER_RECIPE[k]))return;for(const k in TRACKER_RECIPE)S.inv[k]-=TRACKER_RECIPE[k];S.tracker=true;S.trackerOn=true;S.trackerStow=false;sfx.win();msg='Crafted the Titan Tracker! It is on. Listen for its hum when a Cave Titan is within 25 blocks.'}
  else if(id==='b-craft-boots'){if(S.boots||!Object.keys(BOOTS_RECIPE).every(k=>matHave(k)>=BOOTS_RECIPE[k]))return;for(const k in BOOTS_RECIPE){if(MATS.includes(k))S.mats[k]-=BOOTS_RECIPE[k];else S.inv[k]-=BOOTS_RECIPE[k]}S.boots=1;S.usel='boots';sfx.win();msg='Crafted the Nuclear Rocket Boots! They are selected in your usables. Use item to launch up to 10 blocks.'}
@@ -1120,6 +1134,7 @@ function renderMenu(){
   ${MP.on?`<button id="m-mpinfo">Multiplayer world ${spell(MP.code)}. Players here: ${mpHere().map(mpName).join(', ')}.</button><button id="m-mpleave">Leave multiplayer world</button>`:''}
   <button id="m-help">How to play</button>
  </div>
+ ${achHTML()}
  <details id="rfMain" class="pickbox" ${rfMainOpen?'open':''}><summary>Filtering</summary>
  <details id="rfOre" class="pickbox" ${rfOpen?'open':''}><summary>Ore, ${rfSel().length?`showing ${rfSel().length} of ${PLANET_ORES[S.world].length}`:'showing all ore'}</summary>
  <fieldset><legend>Check the ores you want the radar to call out on ${T().planet}. With none checked, it calls out every ore. Creatures, hazards, caches and the core are always called out.</legend>
@@ -1195,7 +1210,7 @@ const HOLD={bU:[0,-1],bD:[0,1],bL:[-1,0],bR:[1,0]};let holdT=0,holdI=0,lastPD=0;
 function stopHold(){clearTimeout(holdT);clearInterval(holdI);holdT=holdI=0}
 for(const id in HOLD){const el=$(id),d=HOLD[id];
  el.addEventListener('pointerdown',e=>{lastPD=performance.now();el._pdT=performance.now();stopHold();act(...d);
-  holdT=setTimeout(()=>{holdI=setInterval(()=>{if(paused){stopHold();return}act(...d)},80)},250);
+  holdT=setTimeout(()=>{let last=0;holdI=setInterval(()=>{if(paused){stopHold();return}const t=performance.now();if(curTool()==='pick'&&t-last<78)return;last=t;act(...d)},40)},250);
   try{el.setPointerCapture(e.pointerId)}catch(_){}});
  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,stopHold));
  el.addEventListener('click',()=>{/* a press already acted on pointerdown, however long it was held */if(el._pdT&&performance.now()-el._pdT<60000){el._pdT=0;return}act(...d)});
@@ -1503,7 +1518,7 @@ if(MPMOCK)window.__ev=c=>eval(c); /* test hook, only in the local test mode */
 /* ===== Multiplayer trading: works while 2 or more players are in the shop ===== */
 MP.trades={};
 const TR_ALL=()=>[...Object.keys(ORES),...MATS];
-function trName(k){const m={R:'rad sludge',lava:'lava',plasma:'plasma',crack:'frozen cracks',sack:'spore sacks'};if(m[k])return m[k];for(const w in THEMES){const n=THEMES[w].names&&THEMES[w].names[k];if(n)return n}return matName(k).replace(/, from .*/,'')}
+function trName(k){const m={R:'rad sludge',lava:'lava',plasma:'plasma',crack:'frozen cracks',sack:'spore sacks',fang:'Titan Fangs'};if(m[k])return m[k];for(const w in THEMES){const n=THEMES[w].names&&THEMES[w].names[k];if(n)return n}return matName(k).replace(/, from .*/,'')}
 const trPlanet=k=>{if(MATS.includes(k))return'';const mn=matName(k);if(mn.includes(', from '))return mn.replace(/.*, from /,' from ');for(const w in THEMES)if(THEMES[w].names&&THEMES[w].names[k])return ' from '+THEMES[w].planet;return''};
 function trAdd(k,n){if(MATS.includes(k)){S.mats=S.mats||{};S.mats[k]=(S.mats[k]||0)+n}else S.inv[k]=(S.inv[k]||0)+n}
 const trDesc=o=>Object.keys(o||{}).map(k=>`${o[k]} ${trName(k)}`).join(', ')||'nothing';
