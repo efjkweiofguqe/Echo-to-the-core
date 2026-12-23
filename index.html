@@ -258,7 +258,7 @@ const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
  {k:'abio',n:'Anti-Biomatter Blast',max:10,c:4000,trips:4,d:'instantly wipes out every creature in a 10 by 19 area around you, from 6 rows above to 12 rows below, leaving the rock alone'},
  {k:'boots',n:'Nuclear Rocket Boots',max:1,c:0,craft:1,reuse:1,d:'launch you up to 10 blocks through open space'},
  {k:'sbomb',n:'Spore Bomb',max:1e9,c:0,craft:1,d:'makes every creature in a 10 by 10 area around you mine ore for you for 1 minute'},
- {k:'ncore',n:'Nuclear Core',max:1e9,c:0,craft:1,d:'destroys every block, every pool of lava, plasma, rad sludge or frozen crack, and every creature in the 24 rows below you, and collects all the ore'},
+ {k:'ncore',n:'Nuclear Core',max:1e9,c:0,craft:1,d:'destroys every block, every pool of lava, plasma, rad sludge or frozen crack, and every creature in the 50 rows below you, the full 10 columns wide, and collects all the ore'},
  {k:'amat',n:'Antimatter Blast',max:10,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
 /* fabricator (Cryon shop only): ore from Earth and Vorr plus rad sludge mined with Plasma Pick Mark 3 */
 const RECIPE={u:200,g:150,D:40,F:50,N:13,R:50};
@@ -737,9 +737,9 @@ function charmTick(now){
 function useNcore(){
  S.ncore--;boom(true);setTimeout(()=>boom(true),250);tone(50,2.2,{type:'sawtooth',to:20,v:.35});
  let k=0,c=0;
- for(const e of enemies.slice())if(e.y>S.y&&e.y<=S.y+24){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
+ for(const e of enemies.slice())if(e.y>S.y&&e.y<=S.y+50){enemies=enemies.filter(z=>z!==e);k++;c+=killCoins(e)}
  S.coins+=c;
- afterBlast(`Nuclear Core! ${blastBlocks(0,W-1,S.y+1,S.y+24,true)}${k?` ${k} creature${k>1?'s':''} destroyed, plus ${c} coins.`:''} ${S.ncore} left.`);
+ afterBlast(`Nuclear Core! ${blastBlocks(0,W-1,S.y+1,S.y+50,true)}${k?` ${k} creature${k>1?'s':''} destroyed, plus ${c} coins.`:''} ${S.ncore} left.`);
 }
 function useAmat(){
  S.amat--;boom(true);tone(80,1.5,{type:'sawtooth',to:30,v:.3});
@@ -1019,7 +1019,7 @@ function renderShop(note,focusId){
  <p>Uranium Armor: blocks 70% of damage, and every time a creature attacks you it sends out a pulse that does 70 damage to every creature within 2 blocks in any direction. ${S.armor>=URANIUM?'You own it.':`It needs: ${Object.keys(ARMOR_RECIPE).map(k=>`${matHave(k)} of ${ARMOR_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.armor<URANIUM-1?` You must own the ${T().armor[URANIUM-1]} first.`:''}`}</p>
  <div class="row"><button id="b-craft-armor" ${S.armor===URANIUM-1&&Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k])?'':'disabled'}>Craft Uranium Armor</button></div>
  <div class="row"><button id="b-craft-pick" ${S.pick===SLUDGE_PICK-1&&Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k])?'':'disabled'}>Craft the ${THEMES.ice.tools[SLUDGE_PICK]}</button></div>
- <p>Nuclear Core: destroys everything in the 24 rows below you. You have ${S.ncore||0}, with no limit on how many you can carry. It needs: ${Object.keys(RECIPE).map(k=>`${matHave(k)} of ${RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
+ <p>Nuclear Core: destroys everything in the 50 rows below you, the full 10 columns wide. You have ${S.ncore||0}, with no limit on how many you can carry. It needs: ${Object.keys(RECIPE).map(k=>`${matHave(k)} of ${RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
  <div class="row"><button id="b-craft-ncore" ${Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k])?'':'disabled'}>Craft a Nuclear Core</button></div>`:''}
  ${S.world==='fung'?`<h3>Fabricator</h3><p>Fungara's fabricator crafts gear from ore gathered on every planet.</p>
  <p>Titan Tracker: while you carry it and it's switched on, it hums when you're within ${TRACKER_RANGE} blocks of the cave where a Cave Titan or Colossal Titan sleeps, faster and louder as you get closer, and from the side it's on. Switch it on and off in the pause menu. ${S.tracker?'You own it.':`It needs: ${Object.keys(TRACKER_RECIPE).map(k=>`${matHave(k)} of ${TRACKER_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
