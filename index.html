@@ -36,6 +36,7 @@ button:disabled{opacity:.45;cursor:default}
 .list{display:grid;gap:8px}
 .list button{text-align:left;font-weight:400}
 .list button b{font-weight:600}
+.pair{display:flex;gap:8px;align-items:stretch}.pair>button:first-child{flex:1;min-width:0}.buy5{flex:0 0 auto;max-width:34%}
 .ticon{width:48px;height:48px;float:left;margin:-4px 10px 0 -4px;background:radial-gradient(circle,#6b5a4c,#3a2f28);border-radius:10px}
 .panel label{display:block;margin:14px 0 6px;font-weight:600}
 .panel input{width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
@@ -1166,8 +1167,8 @@ function renderShop(note,focusId){
  <div class="list">
   ${S.weapons.map(w=>`<button id="b-upg-${w}"><b>Upgrade ${wName(w)}</b>: range level ${uLvl('r',w)}, damage level ${uLvl('d',w)}, firing rate level ${uLvl('f',w)}.</button>`).join('')}
   <button id="b-pistol" ${!S.weapons.includes('pistol')&&S.coins>=PISTOL?'':'disabled'}><b>${wName('pistol')}</b>, starter weapon. ${S.weapons.includes('pistol')?'Owned':PISTOL+' coins'}.</button>
-  ${ITEMS.filter(it=>it.k!=='pack'&&!it.craft).map(it=>{const n=itemCount(it.k),lock=it.w&&!(it.w===S.world||(it.w==='alien'&&S.world==='ice'))?`Only sold on ${THEMES[it.w].planet}${it.w==='alien'?' and later planets':''}`:(it.trips&&totalWins()<it.trips)?`Unlocks after ${it.trips} trips to the core`:'';const ok=!lock&&n<it.max&&S.coins>=it.c;return`<button id="b-item-${it.k}" ${ok?'':'disabled'}><b>${it.n}</b>, ${it.d}. You have ${n} of ${it.max}. ${lock||(n>=it.max?'Full':it.c+' coins')}.</button>`}).join('')}
-  <button id="b-pack" ${S.packs<5&&S.coins>=PACK?'':'disabled'}><b>Health pack</b>, heals 100. You have ${S.packs} of 5. ${S.packs>=5?'Full':PACK+' coins'}.</button>
+  ${ITEMS.filter(it=>it.k!=='pack'&&!it.craft).map(it=>{const n=itemCount(it.k),lock=it.w&&!(it.w===S.world||(it.w==='alien'&&S.world==='ice'))?`Only sold on ${THEMES[it.w].planet}${it.w==='alien'?' and later planets':''}`:(it.trips&&totalWins()<it.trips)?`Unlocks after ${it.trips} trips to the core`:'';const ok=!lock&&n<it.max&&S.coins>=it.c;const n5=Math.min(5,it.max-n);return`<div class="pair"><button id="b-item-${it.k}" ${ok?'':'disabled'}><b>${it.n}</b>, ${it.d}. You have ${n} of ${it.max}. ${lock||(n>=it.max?'Full':it.c+' coins')}.</button><button id="b-item5-${it.k}" class="buy5" ${!lock&&n5>0&&S.coins>=it.c*n5?'':'disabled'}>Buy ${n5>0&&n5<5?n5:5} ${it.n}, ${(it.c*(n5>0?n5:5)).toLocaleString()} coins</button></div>`}).join('')}
+  <div class="pair"><button id="b-pack" ${S.packs<5&&S.coins>=PACK?'':'disabled'}><b>Health pack</b>, heals 100. You have ${S.packs} of 5. ${S.packs>=5?'Full':PACK+' coins'}.</button><button id="b-pack5" class="buy5" ${S.packs<5&&S.coins>=PACK*(5-S.packs)?'':'disabled'}>Buy ${S.packs>0&&S.packs<5?5-S.packs:5} health packs, ${(PACK*(S.packs<5?5-S.packs:5)).toLocaleString()} coins</button></div>
  </div>
  ${S.world==='ice'?`<h3>Fabricator</h3><p>Craft items from ore gathered on every planet. Rad sludge can only be mined on ${THEMES.alien.planet} once you own the ${THEMES.ice.tools[SLUDGE_PICK]}. It can't be sold.</p>
  <p>${THEMES.ice.tools[SLUDGE_PICK]}: mining speed ${PICKS[SLUDGE_PICK].p}, breaks everything, and can mine lava, plasma, rad sludge and frozen cracks on every planet. Digging sideways clears 3 blocks high. A 100,000 coin upgrade, in the pickaxe list once you own it, makes digging up clear 3 wide and 3 blocks up. ${S.pick>=SLUDGE_PICK?'You own it.':`It needs: ${Object.keys(PICK_RECIPE).map(k=>`${matHave(k)} of ${PICK_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.pick<SLUDGE_PICK-1?` You must own the ${T().tools[SLUDGE_PICK-1]} first.`:''}`}</p>
@@ -1231,6 +1232,8 @@ $('shopIn').addEventListener('click',e=>{
  else if(id==='b-craft-armor'){if(S.armor!==URANIUM-1||!Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k]))return;for(const k in ARMOR_RECIPE){if(k==='R')S.mats.R-=ARMOR_RECIPE[k];else S.inv[k]-=ARMOR_RECIPE[k]}S.armor=URANIUM;sfx.win();msg='Crafted Uranium Armor! It blocks 70% of damage and pulses 70 damage at every creature within 2 blocks whenever one attacks you.'}
  else if(id==='b-craft-ncore'){if(!Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k]))return;for(const k in RECIPE){if(k==='R')S.mats.R-=RECIPE[k];else S.inv[k]-=RECIPE[k]}S.ncore=(S.ncore||0)+1;sfx.win();msg=`Crafted a Nuclear Core! You have ${S.ncore}. Pick it with Switch usable.`}
  else if(id==='b-pistol'){S.coins-=PISTOL;S.weapons.unshift('pistol');S.tool=0;sfx.buy();msg=`Bought the ${wName('pistol')}. Use Switch tool to hold it.`}
+ else if(id.startsWith('b-item5-')){const it=ITEMS.find(z=>z.k===id.slice(8));if(!it)return;const n=Math.min(5,it.max-itemCount(it.k));if(n<1||S.coins<it.c*n)return;S.coins-=it.c*n;S[it.k]=(S[it.k]||0)+n;sfx.buy();msg=`Bought ${n} ${it.n}. You have ${S[it.k]}.`}
+ else if(id==='b-pack5'){const n=5-S.packs;if(n<1||S.coins<PACK*n)return;S.coins-=PACK*n;S.packs+=n;sfx.buy();msg=`Bought ${n} health pack${n>1?'s':''}. You have ${S.packs}.`}
  else if(id.startsWith('b-item-')){const it=ITEMS.find(z=>z.k===id.slice(7));if(!it||S.coins<it.c||itemCount(it.k)>=it.max)return;S.coins-=it.c;S[it.k]=(S[it.k]||0)+1;sfx.buy();msg=`Bought ${it.n}. You have ${S[it.k]}.`}
  else if(id==='b-pack'){S.coins-=PACK;S.packs++;sfx.buy();msg=`Bought a health pack. You have ${S.packs}.`}
  else{const[,kind,i]=id.split('-');const arr={pick:PICKS,radar:RADAR,armor:ARMOR,fire:FIRE,health:HEALTH}[kind],n=+i;
