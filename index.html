@@ -579,14 +579,22 @@ function fallTick(){
  if(!air||air.mode!=='fall')return;
  if(paused){air.timer=setTimeout(fallTick,60);return}
  const steps=Math.min(30,1+Math.floor(air.n/3));
+ windSet(steps);
  for(let i=0;i<steps;i++){if(!canFall(air.climbing&&air.n===0))return land();S.y++;air.n++}
  hud();
  air.timer=setTimeout(fallTick,40);
 }
-function land(){const a=air;air=null;if(a.n)sfx.fall(a.n);report(a.pre,1,a.n)}
+/* rushing wind while falling: louder and higher the faster you fall */
+let wind=null;
+function windSet(sp){if(!ac)return;try{if(!wind){const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.7;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);s.start();wind={s,f,g}}
+ const t=ac.currentTime;wind.g.gain.setTargetAtTime(Math.min(.38,.05+sp*.011),t,.06);wind.f.frequency.setTargetAtTime(280+sp*55,t,.08)}catch(e){}}
+function windStop(){if(!wind||!ac)return;const w=wind;wind=null;try{w.g.gain.setTargetAtTime(0,ac.currentTime,.05);w.s.stop(ac.currentTime+.3)}catch(e){}}
+function land(){windStop();const a=air;air=null;if(a.n)sfx.fall(a.n);report(a.pre,1,a.n)}
 /* left or right while falling or rocketing: slide into open space beside you */
 function airStep(dx){
  const nx=S.x+dx;
+ /* grab and dig: while falling, pressing into rock stops the fall here and starts digging that way */
+ if(air&&air.mode==='fall'&&nx>=0&&nx<W){const t=cell(nx,S.y);if(isSolid(t)&&t!=='#'&&!enemyAt(nx,S.y)){if(air.timer)clearTimeout(air.timer);air.pre=(air.pre||'')+'You grab the wall. ';land();act(dx,0);return}}
  if(nx<0||nx>=W||cell(nx,S.y)!=='.'||enemyAt(nx,S.y)){tone(140,.06,{type:'square',v:.08,pan:dx*.6});return}
  S.x=nx;sfx.step();say(`Column ${S.x+1}.`);hud();
 }
@@ -851,7 +859,7 @@ function hurt(n,why,cause){
  if(S.hp<=0){S.hp=0;killedBy=cause?`${cause}, which hit you for ${n}`:'';die();return}
  say(`${why}. Health ${S.hp}.`);hud();
 }
-function toSurface(){if(air&&air.timer)clearTimeout(air.timer);air=null;S.x=4;S.y=0;S.hp=mhp();dmg.clear();enemies=enemies.filter(e=>e.y>15);spawnAhead()}
+function toSurface(){if(air&&air.timer)clearTimeout(air.timer);air=null;windStop();S.x=4;S.y=0;S.hp=mhp();dmg.clear();enemies=enemies.filter(e=>e.y>15);spawnAhead()}
 function die(){const d=S.y,why=killedBy;killedBy='';sfx.die();toSurface();save();openShop(`You died at depth ${d}${why?`, killed by ${why}`:''}. You are back at the surface with full health, and you kept everything you dug.`)}
 function win(){
  if(MP.on){mpReachCore();return}
