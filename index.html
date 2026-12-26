@@ -36,6 +36,7 @@ button:disabled{opacity:.45;cursor:default}
 .list{display:grid;gap:8px}
 .list button{text-align:left;font-weight:400}
 .list button b{font-weight:600}
+.ticon{width:48px;height:48px;float:left;margin:-4px 10px 0 -4px;background:radial-gradient(circle,#6b5a4c,#3a2f28);border-radius:10px}
 .panel label{display:block;margin:14px 0 6px;font-weight:600}
 .panel input{width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .panel select{width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
@@ -394,7 +395,7 @@ function play(n,o={}){const b=SND[n];if(!ac||!b)return false;const t=ac.currentT
 const rr=(a,b)=>a+Math.random()*(b-a);
 function startRumble(){const s=ac.createBufferSource();s.buffer=SND.rumble;s.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1200;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);s.start();rum={s,f,g}}
 const sfx={
- hit(t,pan){
+ hit(t,pan){swingT=performance.now();if(pan)faceDir=pan>0?1:-1;
   if(S.world==='ice'){const pk='pick'+(1+Math.floor(Math.random()*3));if(play(pk,{pan,v:.85,rate:rr(1.25,1.45)})){play('clang',{pan,v:.22,rate:rr(1.8,2.2)});return}nz(.08,{type:'highpass',f:5000,v:.3,pan});tone(3200,.08,{type:'triangle',v:.1,pan});return}
   if(S.world==='alien'){if(play('hum',{v:.3,pan,rate:rr(1.1,1.3)})){play('zap',{v:.45,pan,rate:rr(.9,1.1)});return}
    tone(700,.14,{type:'sawtooth',v:.07,to:1500,pan});tone(110,.14,{type:'square',v:.05,pan});nz(.08,{type:'highpass',f:4000,v:.08,pan,at:.1});return}
@@ -922,6 +923,71 @@ function hud(){
 }
 
 /* ---------- drawing ---------- */
+
+/* ---------- how each pickaxe or drill looks: drawn in the hand and in the shop ---------- */
+const WOOD='#8b5a2b',DARKM='#3b3f46';
+const LOOKS={
+ 'Rusty Pickaxe':{type:'pick',head:'#7d4a2c',handle:'#6f4a2a',spots:'#c0652a',d:'a pitted brown iron head flecked with orange rust, on an old wooden handle'},
+ 'Copper Pickaxe':{type:'pick',head:'#d9824a',shine:1,handle:WOOD,d:'a shiny orange copper head on a wooden handle'},
+ 'Iron Pickaxe':{type:'pick',head:'#8f969e',handle:WOOD,d:'a solid grey iron head on a wooden handle'},
+ 'Steel Pickaxe':{type:'pick',head:'#d4dbe2',shine:1,handle:'#2f3136',d:'a bright polished steel head on a black grip'},
+ 'Diamond Pickaxe':{type:'pick',head:'#7ff0ff',facets:1,shine:1,handle:'#5b4636',d:'a pale blue faceted diamond head that sparkles, on a dark wooden handle'},
+ 'Core-forged Pickaxe':{type:'pick',head:'#ff6a1a',glow:'#ff9a3c',handle:DARKM,embers:1,d:'a molten orange head forged in the core, glowing with heat and sparks, on a dark metal handle'},
+ 'Starbreaker Pickaxe':{type:'pick',head:'#262a5c',glow:'#8fb4ff',stars:'#fff6b0',handle:'#1d1f2e',d:'a midnight blue head full of twinkling stars, with a pale blue glow'},
+ 'Enchanted Emerald Pickaxe':{type:'pick',head:'#20d070',glow:'#5dffa0',stars:'#eafff2',facets:1,handle:'#4a3a2a',d:'a bright green emerald head that glows and sparkles with enchantment'},
+ 'Titan Pickaxe':{type:'pick',head:'#c9a227',big:1,shine:1,handle:'#4a4038',d:'a huge, heavy gold and bronze head on a thick handle'},
+ 'Neutron Pickaxe':{type:'pick',head:'#2f6dff',glow:'#6aa8ff',core:'#d8ecff',handle:DARKM,d:'a deep blue head with a white-hot glowing centre'},
+ 'Singularity Pickaxe':{type:'pick',head:'#0d0d12',glow:'#b04dff',ring:'#c98cff',handle:'#15151c',d:'a pitch black head wrapped in a swirling purple ring of light, like a black hole'},
+ 'Plasma Pick Mark 1':{type:'pick',head:'#c2309e',glow:'#ff5ed8',zap:1,handle:DARKM,d:'a magenta head crackling with plasma'},
+ 'Plasma Pick Mark 2':{type:'pick',head:'#e03ab8',glow:'#ff6ee0',zap:2,handle:DARKM,d:'a brighter magenta head with more plasma crackling around it'},
+ 'Plasma Pick Mark 3':{type:'pick',head:'#ff4fd0',glow:'#ff8ff0',zap:3,big:1,handle:DARKM,d:'a large, blazing pink head wrapped in crackling plasma'},
+ 'Nebula Pickaxe':{type:'pick',head:'#7a3cff',grad:['#ff6ad5','#7a3cff','#3cc8ff'],glow:'#b48cff',stars:'#ffffff',handle:'#2a1f3d',d:'a swirling pink, purple and blue head like a cloud of stars in space'},
+ 'Fungal Pick Mark 1':{type:'pick',head:'#a0662f',cap:1,spots:'#f2e2c0',handle:'#e8dcc0',d:'a brown mushroom cap head with pale spots, on a pale mushroom stalk handle'},
+ 'Fungal Pick Mark 2':{type:'pick',head:'#c8322a',cap:1,spots:'#ffffff',handle:'#efe4c8',d:'a red mushroom cap head with white spots, on a mushroom stalk handle'},
+ 'Fungal Pick Mark 3':{type:'pick',head:'#1fb8a8',cap:1,spots:'#c8fff6',glow:'#4dffe8',big:1,handle:'#e0f4ee',d:'a large glowing teal mushroom cap head that lights up the dark'}
+};
+const DRILL_BEAM=['#ff3b3b','#ff7a2e','#ffb02e','#ffe02e','#9dff3b','#3bffa0','#3be0ff','#3b8bff','#9a5bff','#ffffff'];
+for(let m=1;m<=10;m++)LOOKS['Laser Drill Mark '+m]={type:'drill',body:m<4?'#8a9098':m<7?'#5d6670':'#2c3138',trim:m<4?'#c7cdd4':m<7?'#d9b44a':'#e8e8f0',beam:DRILL_BEAM[m-1],big:m>=8,d:`a ${m<4?'grey':m<7?'gunmetal and gold':'sleek black and silver'} laser drill with a ${['red','orange','amber','yellow','lime green','mint green','cyan','blue','violet','white-hot'][m-1]} beam at the tip`};
+LOOKS['Emerald Laser Drill']={type:'drill',body:'#1d6b45',trim:'#7dffb8',beam:'#2eff8a',d:'a dark green laser drill set with emeralds, firing a bright green beam'};
+const lookOf=n=>LOOKS[n]||LOOKS['Iron Pickaxe'];
+/* draw a tool with its grip at (x,y), pointing up, rotated by ang, size s; flip mirrors it */
+function drawTool(g,x,y,s,name,ang=0,flip=1,now=0){
+ const L=lookOf(name);g.save();g.translate(x,y);g.scale(flip,1);g.rotate(ang);g.lineCap='round';
+ if(L.type==='drill'){
+  const bw=s*(L.big?.2:.17);
+  g.fillStyle='#1b1d21';g.fillRect(-s*.06,-s*.28,s*.12,s*.3);
+  g.fillStyle=L.body;g.fillRect(-bw/2,-s*.72,bw,s*.46);
+  g.fillStyle=L.trim;g.fillRect(-bw/2,-s*.5,bw,s*.05);g.fillRect(-bw/2,-s*.66,bw,s*.04);
+  g.beginPath();g.moveTo(-bw/2,-s*.72);g.lineTo(bw/2,-s*.72);g.lineTo(0,-s*.88);g.closePath();g.fillStyle=L.trim;g.fill();
+  g.shadowColor=L.beam;g.shadowBlur=s*.25;g.strokeStyle=L.beam;g.lineWidth=s*.05;g.globalAlpha=.75+.25*Math.sin(now/90);
+  g.beginPath();g.moveTo(0,-s*.88);g.lineTo(0,-s*1.05);g.stroke();g.globalAlpha=1;circ2(g,0,-s*.88,s*.045,'#fff');
+  g.restore();return}
+ const len=s*.95,hw=s*(L.big?.5:.42),thick=s*(L.big?.17:.13);
+ g.strokeStyle=L.handle;g.lineWidth=s*(L.big?.1:.08);g.beginPath();g.moveTo(0,0);g.lineTo(0,-len);g.stroke();
+ if(L.glow){g.shadowColor=L.glow;g.shadowBlur=s*.35}
+ let col=L.head;if(L.grad){const gr=g.createLinearGradient(-hw,0,hw,0);gr.addColorStop(0,L.grad[0]);gr.addColorStop(.5,L.grad[1]);gr.addColorStop(1,L.grad[2]);col=gr}
+ if(L.cap){g.fillStyle=col;g.beginPath();g.ellipse(0,-len+s*.02,hw,s*.2,0,Math.PI,0);g.closePath();g.fill()}
+ else{g.strokeStyle=col;g.lineWidth=thick;g.beginPath();g.moveTo(-hw,-len+s*.14);g.quadraticCurveTo(0,-len-s*.16,hw,-len+s*.14);g.stroke()}
+ g.shadowBlur=0;
+ const hx=t=>(-hw+2*hw*t),hy=t=>{const u=1-t;return u*u*(-len+s*.14)+2*u*t*(-len-s*.16)+t*t*(-len+s*.14)};
+ if(L.cap&&L.spots)for(const [t,yo,r] of [[.3,-.08,.045],[.55,-.13,.055],[.75,-.06,.04]])circ2(g,hx(t),-len+s*yo,s*r,L.spots);
+ if(!L.cap&&L.spots)for(const t of [.2,.45,.7,.85])circ2(g,hx(t),hy(t)+s*.01,s*.03,L.spots);
+ if(L.shine){g.strokeStyle='rgba(255,255,255,.65)';g.lineWidth=thick*.25;g.beginPath();g.moveTo(hx(.2),hy(.2)-thick*.25);g.quadraticCurveTo(0,-len-s*.16-thick*.25,hx(.6),hy(.6)-thick*.3);g.stroke()}
+ if(L.facets){g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=Math.max(1,s*.015);g.beginPath();for(const t of [.25,.45,.65,.8]){g.moveTo(hx(t),hy(t)-thick*.45);g.lineTo(hx(t)+s*.04,hy(t)+thick*.45)}g.stroke()}
+ if(L.core)circ2(g,0,-len-s*.02,thick*.4,L.core);
+ if(L.ring){g.strokeStyle=L.ring;g.lineWidth=Math.max(1,s*.025);g.beginPath();g.ellipse(0,-len,hw*.55,s*.09,Math.sin(now/600)*.3,0,6.28);g.stroke()}
+ if(L.stars)for(let i=0;i<5;i++){const t=(i*.21+.08)%1,tw=.5+.5*Math.sin(now/200+i*1.7);g.globalAlpha=.4+.6*tw;circ2(g,hx(t),hy(t)+thick*(i%2?.2:-.2),s*.022*(1+tw*.6),L.stars)}g.globalAlpha=1;
+ if(L.embers)for(let i=0;i<3;i++){const ph=((now/700)+i/3)%1;g.globalAlpha=1-ph;circ2(g,hx(.3+i*.2),hy(.3+i*.2)-ph*s*.3,s*.025,'#ffd27a')}g.globalAlpha=1;
+ if(L.zap){g.strokeStyle='#ffe6fb';g.lineWidth=Math.max(1,s*.015);g.shadowColor=L.glow;g.shadowBlur=s*.15;g.beginPath();
+  for(let i=0;i<L.zap+1;i++){const t=.15+i*.7/(L.zap+.5),j=Math.floor(now/80+i)%3;g.moveTo(hx(t),hy(t)-thick*.6);g.lineTo(hx(t)+s*.03*(j-1),hy(t)-thick*1.1);g.lineTo(hx(t)-s*.02,hy(t)-thick*1.5)}g.stroke();g.shadowBlur=0}
+ g.restore();
+}
+function circ2(g,x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+/* small pictures for the shop list, made once per tool */
+const toolIcons={};
+function toolIcon(name){if(toolIcons[name])return toolIcons[name];const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');drawTool(g,34,86,74,name,.55,1,0);return toolIcons[name]=c.toDataURL()}
+let swingT=0,faceDir=1;
+
 function circ(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 function draw(now){
  requestAnimationFrame(draw);if(!S)return;
@@ -980,7 +1046,11 @@ function drawPlayer(px,py,cs,c){
  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(cx,py+cs*.3,cs*.17,Math.PI,0);ctx.fill();
  circ(cx+cs*.12,py+cs*.24,cs*.045,'#fffbe6');
  ctx.strokeStyle='#d9d2c7';ctx.lineWidth=cs*.05;ctx.beginPath();
- if(curTool()==='pick'){ctx.moveTo(px+cs*.68,py+cs*.75);ctx.lineTo(px+cs*.86,py+cs*.45);ctx.stroke();ctx.beginPath();ctx.moveTo(px+cs*.74,py+cs*.42);ctx.quadraticCurveTo(px+cs*.9,py+cs*.38,px+cs*.98,py+cs*.5);ctx.stroke()}
+ if(curTool()==='pick'){
+  /* the equipped pickaxe or drill, swinging when you dig */
+  const now=performance.now(),sw=Math.max(0,1-(now-swingT)/220),arc=Math.sin(sw*Math.PI)*1.1;
+  const L=lookOf(T().tools[S.pick]),ang=L.type==='drill'?.9+Math.sin(now/40)*.04*(sw>0?1:0):.35+arc;
+  drawTool(ctx,cx+faceDir*cs*.2,py+cs*.76,cs*.74,T().tools[S.pick],ang,faceDir,now)}
  else{ctx.lineWidth=cs*.08;ctx.moveTo(px+cs*.62,py+cs*.62);ctx.lineTo(px+cs*.95,py+cs*.62);ctx.stroke()}
 }
 
@@ -1004,7 +1074,7 @@ function tierRows(kind,arr,label){
   else if(it.craft){const pv=kind==='pick'?prevPick(i):i-1,pn=kind==='pick'?T().tools[pv]:T()[kind][pv];st=cur<pv?`Crafted at the fabricator once you own the ${pn}`:'Craft it at the fabricator below'}
   else if(kind==='pick'&&cur<prevPick(i))st=`Buy the ${T().tools[prevPick(i)]} first`;
   else{st=`${it.c} coins`;ok=S.coins>=it.c;if(!ok)st+=`, need ${it.c-S.coins} more`}
-  s+=`<button id="b-${kind}-${i}" ${ok?'':'disabled'}><b>${label(i)}</b>. ${st}.</button>`}
+  s+=`<button id="b-${kind}-${i}" ${ok?'':'disabled'}>${kind==='pick'?`<img class="ticon" alt="" src="${toolIcon(T().tools[i])}">`:''}<b>${label(i)}</b>. ${st}.</button>`}
  return s;
 }
 const hard=t=>{const n=T().names;if(t>=({earth:4,alien:7,ice:11,fung:14})[S.world])return'everything';return t===1?`${n.d} and ${n.s}`:t===2?`up to ${n.h}`:t===3?`up to ${n.p}`:t===4?`up to ${n.m}`:t===5?`up to ${n.q}`:t===6?`up to ${n.j}`:t===8?`up to ${n.a}`:t===9?`up to ${n.b}`:t===10?`up to ${n.e}`:t===12?`up to ${n.k}`:t===13?`up to ${n.l}`:t===11?`up to ${n.f}`:`up to ${n.z}`};
@@ -1021,8 +1091,8 @@ function renderShop(note,focusId){
  <p>You have <b>${S.coins} coins</b>. Carrying: ${ore}.</p>
  <div class="row"><button id="b-go" class="pri">Start digging</button></div>
  ${mpTradeHTML()}
- <h3>${cap(t.tool)}s</h3><p>You have the ${t.tools[S.pick]}, mining speed ${PICKS[S.pick].p}.</p>
- <div class="list">${tierRows('pick',PICKS,i=>`${t.tools[i]}, mining speed ${PICKS[i].p}, breaks ${hard(PICKS[i].t)}`)}
+ <h3>${cap(t.tool)}s</h3><p><img class="ticon" alt="" src="${toolIcon(t.tools[S.pick])}">You have the ${t.tools[S.pick]}, mining speed ${PICKS[S.pick].p}. It looks like ${lookOf(t.tools[S.pick]).d}.</p>
+ <div class="list">${tierRows('pick',PICKS,i=>`${t.tools[i]}, mining speed ${PICKS[i].p}, breaks ${hard(PICKS[i].t)}. Looks like ${lookOf(t.tools[i]).d}`)}
  ${S.pick>=SLUDGE_PICK?`<button id="b-updig" ${!S.upDig&&S.coins>=UPDIG_COST?'':'disabled'}><b>${t.tools[SLUDGE_PICK]} upgrade: dig up 3 wide and 3 blocks up</b>. ${S.upDig?'Owned':`${UPDIG_COST} coins${S.coins<UPDIG_COST?`, need ${UPDIG_COST-S.coins} more`:''}`}.</button>`:''}</div>
  <h3>Radar</h3><p>Level ${S.radar+1}: scans ${RADAR[S.radar].n} row${RADAR[S.radar].n>1?'s':''}.</p>
  <div class="list">${tierRows('radar',RADAR,i=>`Radar level ${i+1}, scans ${RADAR[i].n} rows`)}</div>
