@@ -285,7 +285,7 @@ const ITEMS=[{k:'pack',n:'Health pack',max:5,c:PACK,d:'heals 100'},
  {k:'abio',n:'Anti-Biomatter Blast',max:25,c:4000,trips:4,d:'instantly wipes out every creature in a 10 by 19 area around you, from 6 rows above to 12 rows below, leaving the rock alone'},
  {k:'boots',n:'Nuclear Rocket Boots',max:1,c:0,craft:1,reuse:1,d:'launch you up to 10 blocks through open space'},
  {k:'sbomb',n:'Spore Bomb',max:1e9,c:0,craft:1,d:'makes every creature in a 10 by 10 area around you mine ore for you for 1 minute'},
- {k:'ncore',n:'Nuclear Core',max:1e9,c:0,craft:1,d:'destroys every block, every pool of lava, plasma, rad sludge or frozen crack, and every creature in the 80 rows below you, the full 10 columns wide, and collects all the ore'},
+ {k:'ncore',n:'Nuclear Core',max:1e9,c:0,craft:1,d:'destroys every block, every pool of lava, plasma, rad sludge or frozen crack, and every creature in the 80 rows below you, the full width of the planet (15 columns on Vulkara, 10 everywhere else), and collects all the ore'},
  {k:'amat',n:'Antimatter Blast',max:40,c:10500,w:'alien',d:'destroys every block in the 12 rows below you and collects all the ore'}];
 /* fabricator (Cryon shop only): ore from Earth and Vorr plus rad sludge mined with Plasma Pick Mark 3 */
 const RECIPE={u:200,g:150,D:40,F:50,N:13,R:50};
@@ -1299,7 +1299,7 @@ function renderShop(note,focusId){
  <p>Uranium Armor: blocks 70% of damage, and every time a creature attacks you it sends out a pulse that does 70 damage to every creature within 2 blocks in any direction. ${S.armor>=URANIUM?'You own it.':`It needs: ${Object.keys(ARMOR_RECIPE).map(k=>`${matHave(k)} of ${ARMOR_RECIPE[k]} ${matName(k)}`).join('; ')}.${S.armor<URANIUM-1?` You must own the ${T().armor[URANIUM-1]} first.`:''}`}</p>
  <div class="row"><button id="b-craft-armor" ${S.armor===URANIUM-1&&Object.keys(ARMOR_RECIPE).every(k=>matHave(k)>=ARMOR_RECIPE[k])?'':'disabled'}>Craft Uranium Armor</button></div>
  <div class="row"><button id="b-craft-pick" ${S.pick===SLUDGE_PICK-1&&Object.keys(PICK_RECIPE).every(k=>matHave(k)>=PICK_RECIPE[k])?'':'disabled'}>Craft the ${THEMES.ice.tools[SLUDGE_PICK]}</button></div>
- <p>Nuclear Core: destroys everything in the 80 rows below you, the full 10 columns wide. You have ${S.ncore||0}, with no limit on how many you can carry. It needs: ${Object.keys(RECIPE).map(k=>`${matHave(k)} of ${RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
+ <p>Nuclear Core: destroys everything in the 80 rows below you, the full width of the planet (15 columns on Vulkara, 10 everywhere else). You have ${S.ncore||0}, with no limit on how many you can carry. It needs: ${Object.keys(RECIPE).map(k=>`${matHave(k)} of ${RECIPE[k]} ${matName(k)}`).join('; ')}.</p>
  <div class="row"><button id="b-craft-ncore" ${Object.keys(RECIPE).every(k=>matHave(k)>=RECIPE[k])?'':'disabled'}>Craft a Nuclear Core</button></div>`:''}
  ${S.world==='lava'?`<h3>Fabricator</h3><p>${THEMES.lava.planet}'s fabricator crafts the key to the core and other volcanic gear.</p>
  <p>Inferno Key: opens the sealed gate at ${THEMES.lava.planet}'s core. You keep it forever, so after crafting it once the gate opens on every trip. The bosses still guard the depths. ${S.ikey?'You own it.':`It needs: ${Object.keys(IKEY_RECIPE).map(k=>`${matHave(k)} of ${IKEY_RECIPE[k]} ${matName(k)}`).join('; ')}.`}</p>
